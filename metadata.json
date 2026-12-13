@@ -1,0 +1,6 @@
+{
+  "name": "BloodCare",
+  "description": "24/7 Emergency Blood Donation Platform connecting voluntary donors, patients, and healthcare centers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

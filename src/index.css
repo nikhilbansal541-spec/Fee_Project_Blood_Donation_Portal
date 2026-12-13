@@ -1,0 +1,535 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #06080c;
+  --bg-card: #12161f;
+  --bg-card-hover: #181d29;
+  --primary-red: #e60000;
+  --text-light: #ffffff;
+  --text-muted: #8b95a5;
+  --border-color: #1e2533;
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-light);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090c12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252e40;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e60000;
+}
+
+/* Blood drop falling animation for LoadingScreen */
+@keyframes dropFall {
+  0% {
+    transform: translate(-50%, -10px) scale(0.5, 1.4);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, 0px) scale(0.85, 1.25);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-50%, 14px) scale(0.95, 1.1);
+  }
+  75% {
+    transform: translate(-50%, 82px) scale(0.8, 1.4);
+    opacity: 1;
+  }
+  90% {
+    transform: translate(-50%, 96px) scale(1.35, 0.65);
+    opacity: 0.9;
+  }
+  97% {
+    transform: translate(-50%, 102px) scale(1.7, 0.3);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate(-50%, 104px) scale(2.2, 0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes rippleAnim {
+  0%,
+  75% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  85% {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes floatDrop {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-12px) scale(1.02);
+  }
+}
+
+/* Continuous ECG waveform sweep */
+@keyframes ecgSweep {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.4;
+  }
+}
+
+/* Map radar sonar ring */
+@keyframes radarPing {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+/* Subtle ambient background orb drift */
+@keyframes orbDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(32px, -22px, 0) scale(1.08);
+  }
+}
+
+/* Button sheen sweep on hover */
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+/* Liquid surface wave */
+@keyframes waveSlide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* Dashed lattice flow inside About SVG */
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+
+/* Animated crimson headline shimmer */
+@keyframes crimsonShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Rising micro particles */
+@keyframes particleRise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-120px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-drop-fall {
+  animation: dropFall 1.8s infinite cubic-bezier(0.55, 0.085, 0.68, 0.53);
+}
+
+.animate-ripple {
+  animation: rippleAnim 1.8s infinite;
+}
+
+.animate-float-drop {
+  animation: floatDrop 4s ease-in-out infinite;
+}
+
+.animate-ecg {
+  stroke-dasharray: 420;
+  animation: ecgSweep 3.2s linear infinite;
+}
+
+.animate-radar {
+  animation: radarPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-orb {
+  animation: orbDrift 12s ease-in-out infinite;
+}
+
+.animate-wave {
+  animation: waveSlide 2.6s linear infinite;
+}
+
+.animate-dash-flow {
+  animation: dashFlow 2.4s linear infinite;
+}
+
+.text-crimson-shimmer {
+  background: linear-gradient(95deg, #ff3b3b 0%, #ff8a8a 45%, #e60000 75%, #ff4d4d 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: crimsonShimmer 5s ease infinite;
+}
+
+.animate-particle {
+  animation: particleRise 6s ease-in-out infinite;
+}
+
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.26),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::after {
+  animation: sheenSweep 0.7s ease forwards;
+}
+
+/* Mouse-tracking Spotlight Card */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(230, 0, 0, 0.14),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.card-glow {
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+.card-glow:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px -12px rgba(230, 0, 0, 0.34);
+}
+
+/* Scroll-Triggered Fade-Up (Intersection Observer) */
+.reveal-up {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Smooth Hover Effects for buttons and cards */
+.smooth-hover,
+main button:not([disabled]),
+main a,
+main article {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+main button:not([disabled]):hover,
+main a:hover {
+  box-shadow: 0 10px 24px -10px rgba(230, 0, 0, 0.35);
+}
+
+main article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px -12px rgba(230, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drop-fall,
+  .animate-ripple,
+  .animate-float-drop,
+  .animate-ecg,
+  .animate-radar,
+  .animate-orb,
+  .animate-wave,
+  .animate-dash-flow,
+  .text-crimson-shimmer,
+  .animate-particle {
+    animation: none;
+  }
+  .btn-sheen:hover::after {
+    animation: none;
+  }
+  .reveal-up {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  main button:not([disabled]):hover,
+  main a:hover,
+  main article:hover,
+  .card-glow:hover {
+    transform: none;
+  }
+}
+
+/* Subtle dark atmospheric dot-grid backdrop */
+.bg-grid-backdrop {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(230, 0, 0, 0.12), transparent 55%),
+    radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px;
+}
+
+/* Holographic specular glare layer for 3D Donor Pass & Certificates */
+.holo-card {
+  position: relative;
+}
+
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    320px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 82, 82, 0.08) 38%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+
+.holo-card:hover::after {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Premium Blood Donation Animations & Micro-Interactions (Additive Layer)
+   ========================================================================== */
+
+/* Organic double-beat cardiac pulse for donation icons */
+@keyframes heartbeatPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.14);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.09);
+  }
+  56% {
+    transform: scale(1);
+  }
+}
+
+/* Soft breathing red glow for key donation CTAs & markers */
+@keyframes crimsonBreath {
+  0%, 100% {
+    box-shadow: 0 8px 24px -4px rgba(230, 0, 0, 0.34);
+  }
+  50% {
+    box-shadow: 0 10px 32px -2px rgba(230, 0, 0, 0.56);
+  }
+}
+
+/* Gentle floating Red Blood Cell (RBC) background drift */
+@keyframes rbcDrift {
+  0% {
+    transform: translate3d(0, 24px, 0) rotate(0deg) scale(0.92);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(18px, -110px, 0) rotate(16deg) scale(1.04);
+    opacity: 0.16;
+  }
+  82% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: translate3d(-12px, -240px, 0) rotate(32deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+.animate-heartbeat {
+  animation: heartbeatPulse 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.crimson-glow-soft {
+  animation: crimsonBreath 3.2s ease-in-out infinite;
+}
+
+.animate-rbc {
+  animation: rbcDrift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Smooth form-field focus halo */
+input:not([type="range"]),
+select,
+textarea {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+input:not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.18);
+}
+
+/* Subtle blood group badge hover micro-interaction */
+.blood-badge-glow {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease;
+}
+
+.blood-badge-glow:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 16px rgba(230, 0, 0, 0.55);
+}
+
+/* Smooth media/illustration hover zoom */
+.media-hover-zoom {
+  transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.media-hover-zoom:hover {
+  transform: scale(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heartbeat,
+  .crimson-glow-soft,
+  .animate-rbc {
+    animation: none !important;
+  }
+  .blood-badge-glow:hover,
+  .media-hover-zoom:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-certificate,
+  #printable-certificate * {
+    visibility: visible;
+  }
+  #printable-certificate {
+    position: fixed;
+    inset: 24px;
+    width: auto;
+    height: auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

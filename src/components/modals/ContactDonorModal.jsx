@@ -58,8 +58,7 @@ function ContactDonorModal({
 
           {canShareDirectPhone ? <div className="grid grid-cols-2 gap-3 mb-4">
               <motion.a
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     href={`tel:${donor.phone.replace(/\s+/g, "")}`}
     className="h-11 rounded-lg bg-[#181d29] hover:bg-[#22293a] border border-[#252e40] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
   >
@@ -67,8 +66,7 @@ function ContactDonorModal({
                 Call Now
               </motion.a>
               <motion.a
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     href={waHref}
     target="_blank"
     rel="noopener noreferrer"
@@ -87,8 +85,7 @@ function ContactDonorModal({
 
           <motion.button
     type="button"
-    whileHover={{ scale: 1.015 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     onClick={handleDispatchAlert}
     disabled={alertSent}
     className={`btn-sheen w-full h-11 rounded-lg text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${alertSent ? "bg-emerald-600" : "bg-[#e60000] hover:bg-[#c40000]"}`}

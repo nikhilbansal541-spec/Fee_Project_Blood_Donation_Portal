@@ -487,8 +487,7 @@ function LoginSignupModal({
 
         <motion.button
     type="submit"
-    whileHover={{ scale: 1.015 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     className="btn-sheen w-full h-11 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold transition-colors cursor-pointer"
   >
           {mode === "login" ? "Login Securely" : mode === "signup" ? "Create Verified Account" : resetCodeSent ? "Verify Code & Update Password" : "Generate Reset Verification Code"}

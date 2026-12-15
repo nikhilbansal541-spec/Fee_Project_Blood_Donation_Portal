@@ -1,9 +1,13 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, ArrowUpRight, Droplet, Info, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Box, Droplet, Info, ShieldCheck } from "lucide-react";
 import { BLOOD_GROUPS } from "../data/initialData";
 import { PLASMA_COMPATIBILITY, RBC_COMPATIBILITY } from "../utils/matching";
 import { SpotlightCard } from "./SpotlightCard";
+
+const BloodStock3DVisualizer = lazy(() =>
+  import("./three/BloodStock3DVisualizer").then((m) => ({ default: m.BloodStock3DVisualizer }))
+);
 const ROLE_SUMMARIES = {
   "O-": "Universal Red Cell Donor",
   "O+": "Most Needed High-Demand Type",
@@ -20,6 +24,7 @@ function BloodCompatibilitySection({
 }) {
   const [selected, setSelected] = useState("O+");
   const [componentMode, setComponentMode] = useState("rbc");
+  const [stockViewMode, setStockViewMode] = useState("3d");
   const countsByGroup = useMemo(() => {
     const map = {
       "A+": 0,
@@ -40,7 +45,10 @@ function BloodCompatibilitySection({
   }, [donors]);
   const compat = componentMode === "rbc" ? RBC_COMPATIBILITY[selected] : PLASMA_COMPATIBILITY[selected];
   const availableCount = countsByGroup[selected];
+  const totalAvailableDonors = Object.values(countsByGroup).reduce((sum, n) => sum + n, 0);
+  const selectedPct = totalAvailableDonors > 0 ? Math.round((availableCount / totalAvailableDonors) * 100) : 0;
   const maxCount = Math.max(1, ...Object.values(countsByGroup));
+  const stockOrder = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
   return <section aria-label="Blood compatibility explorer" className="pt-2">
       <SpotlightCard className="bg-[#12161f] border border-[#1e2533] rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
@@ -176,50 +184,100 @@ function BloodCompatibilitySection({
             </p>
           </div>
 
-          {
-    /* Live Network Blood Vial Inventory */
-  }
-          <div className="lg:col-span-5 bg-[#090c12] border border-[#1e2533] rounded-xl p-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-4">
+          {/* Live Network Blood Vial Inventory (3D Stage + 2D Vials Toggle) */}
+          <div className="lg:col-span-5 bg-[#090c12] border border-[#1e2533] rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Droplet className="w-3.5 h-3.5 text-[#e60000] fill-[#e60000]" aria-hidden="true" />
+                <Droplet className="w-3.5 h-3.5 text-[#e60000] fill-[#e60000] animate-heartbeat" aria-hidden="true" />
                 Active Donor Stock by Group
               </span>
-              <span className="text-[11px] text-[#8b95a5]">Click vial to inspect</span>
+
+              <div className="flex items-center gap-1 bg-[#12161f] border border-[#1e2533] p-0.5 rounded-lg text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setStockViewMode("3d")}
+                  className={`px-2 py-1 rounded-md font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${stockViewMode === "3d" ? "bg-[#e60000] text-white" : "text-[#8b95a5] hover:text-white"}`}
+                >
+                  <Box className="w-3 h-3" aria-hidden="true" />
+                  3D Stage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStockViewMode("2d")}
+                  className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-colors ${stockViewMode === "2d" ? "bg-[#e60000] text-white" : "text-[#8b95a5] hover:text-white"}`}
+                >
+                  2D Vials
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-8 gap-2 items-end h-28 pt-2">
-              {BLOOD_GROUPS.map((bg) => {
-    const count = countsByGroup[bg];
-    const pct = Math.max(18, Math.round(count / maxCount * 100));
-    const isSelected = selected === bg;
-    return <button
-      key={bg}
-      type="button"
-      onClick={() => setSelected(bg)}
-      className="flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
-    >
-                    <span className="font-mono-tabular text-[10px] font-bold text-[#9ca3af] group-hover:text-white">
-                      {count}
-                    </span>
-                    <div
-      className={`w-full max-w-[26px] h-16 rounded-md bg-[#12161f] border overflow-hidden flex flex-col justify-end transition-colors ${isSelected ? "border-[#e60000] shadow-[0_0_12px_rgba(230,0,0,0.45)]" : "border-[#1e2533] group-hover:border-[#e60000]/60"}`}
-    >
-                      <motion.div
-      initial={{ height: 0 }}
-      animate={{ height: `${pct}%` }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      className={`w-full rounded-t-sm ${isSelected ? "bg-gradient-to-t from-[#990000] to-[#ff3b3b]" : "bg-gradient-to-t from-[#660000] to-[#cc0000]"}`}
-    />
-                    </div>
-                    <span
-      className={`font-mono-tabular text-[10px] font-bold ${isSelected ? "text-[#ff5252]" : "text-[#8b95a5]"}`}
-    >
-                      {bg}
-                    </span>
-                  </button>;
-  })}
-            </div>
+            {(() => {
+              const vials2D = (
+                <div className="grid grid-cols-8 gap-2 items-end h-36 pt-2">
+                  {BLOOD_GROUPS.map((bg) => {
+                    const count = countsByGroup[bg];
+                    const pct = Math.max(18, Math.round((count / maxCount) * 100));
+                    const isSelected = selected === bg;
+                    return (
+                      <button
+                        key={bg}
+                        type="button"
+                        onClick={() => setSelected(bg)}
+                        className="flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
+                      >
+                        <span className="font-mono-tabular text-[10px] font-bold text-[#9ca3af] group-hover:text-white">
+                          {count}
+                        </span>
+                        <div
+                          className={`w-full max-w-[26px] h-20 rounded-md bg-[#12161f] border overflow-hidden flex flex-col justify-end transition-colors ${isSelected ? "border-[#e60000] shadow-[0_0_12px_rgba(230,0,0,0.45)]" : "border-[#1e2533] group-hover:border-[#e60000]/60"}`}
+                        >
+                          <motion.div
+                            initial={{ height: 0 }}
+                            animate={{ height: `${pct}%` }}
+                            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                            className={`w-full rounded-t-sm ${isSelected ? "bg-gradient-to-t from-[#990000] to-[#ff3b3b]" : "bg-gradient-to-t from-[#660000] to-[#cc0000]"}`}
+                          />
+                        </div>
+                        <span
+                          className={`font-mono-tabular text-[10px] font-bold ${isSelected ? "text-[#ff5252]" : "text-[#8b95a5]"}`}
+                        >
+                          {bg}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+
+              if (stockViewMode === "2d") {
+                return vials2D;
+              }
+
+              const stockItems = stockOrder.map((bg) => ({
+                label: bg,
+                primaryVal: countsByGroup[bg] || 0
+              }));
+
+              return (
+                <Suspense fallback={vials2D}>
+                  <BloodStock3DVisualizer
+                    items={stockItems}
+                    primaryLabel="Donors"
+                    selectedLabel={selected}
+                    onSelectLabel={setSelected}
+                    heightClass="h-[225px]"
+                    fallback={vials2D}
+                  />
+                </Suspense>
+              );
+            })()}
+
+            <p className="text-[11px] text-[#8b95a5] flex items-center justify-between">
+              <span>Click any column or label to inspect donor share</span>
+              <span className="font-mono-tabular font-bold text-[#ff5252]">
+                {selected}: {availableCount} ready ({selectedPct}%)
+              </span>
+            </p>
           </div>
         </div>
       </SpotlightCard>

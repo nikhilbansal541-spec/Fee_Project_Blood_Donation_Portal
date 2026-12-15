@@ -136,7 +136,7 @@ function EligibilityCheckerModal({
             <div className="grid grid-cols-2 gap-3">
               <motion.button
     type="button"
-    whileTap={{ scale: 0.96 }}
+    whileTap={{ scale: 0.985 }}
     onClick={() => handleAnswer(true)}
     className="btn-sheen h-11 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold cursor-pointer"
   >
@@ -144,7 +144,7 @@ function EligibilityCheckerModal({
               </motion.button>
               <motion.button
     type="button"
-    whileTap={{ scale: 0.96 }}
+    whileTap={{ scale: 0.985 }}
     onClick={() => handleAnswer(false)}
     className="h-11 rounded-lg bg-[#181d29] hover:bg-[#22293a] border border-[#252e40] text-white text-sm font-bold cursor-pointer"
   >

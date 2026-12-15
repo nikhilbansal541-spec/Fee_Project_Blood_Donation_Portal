@@ -84,7 +84,6 @@ function ContactView({ onEmergencySOS }) {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: idx * 0.06, duration: 0.35 }}
-      whileHover={{ y: -4 }}
       className="card-glow bg-[#12161f] border border-[#1e2533] hover:border-[#e60000]/55 rounded-2xl p-6"
     >
                 <div className="w-11 h-11 rounded-xl bg-[#e60000]/12 border border-[#e60000]/35 flex items-center justify-center text-[#e60000] mb-4">
@@ -154,11 +153,10 @@ function ContactView({ onEmergencySOS }) {
             </div>
 
             <motion.button
-    type="submit"
-    whileHover={{ scale: 1.015 }}
-    whileTap={{ scale: 0.97 }}
-    className="btn-sheen w-full h-12 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-  >
+              type="submit"
+              whileTap={{ scale: 0.985 }}
+              className="btn-sheen w-full h-12 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
               <Send className="w-4 h-4" aria-hidden="true" />
               Send Message
             </motion.button>
@@ -188,12 +186,11 @@ function ContactView({ onEmergencySOS }) {
       </section>
 
       <motion.button
-    type="button"
-    whileHover={{ scale: 1.01, y: -2 }}
-    whileTap={{ scale: 0.99 }}
-    onClick={onEmergencySOS}
-    className="card-glow w-full text-left rounded-2xl border border-[#e60000]/35 bg-gradient-to-r from-[#e60000]/18 via-[#12161f] to-[#12161f] p-6 sm:p-7 flex items-center justify-between gap-4 hover:border-[#e60000] transition-colors cursor-pointer"
-  >
+        type="button"
+        whileTap={{ scale: 0.985 }}
+        onClick={onEmergencySOS}
+        className="card-glow w-full text-left rounded-2xl border border-[#e60000]/35 bg-gradient-to-r from-[#e60000]/18 via-[#12161f] to-[#12161f] p-6 sm:p-7 flex items-center justify-between gap-4 hover:border-[#e60000] transition-colors cursor-pointer"
+      >
         <div>
           <h2 className="text-lg font-extrabold text-white mb-1">
             Need blood urgently right now?

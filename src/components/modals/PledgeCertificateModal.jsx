@@ -1,4 +1,3 @@
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { Award, CheckCircle2, Download, MapPin, ShieldCheck, X } from "lucide-react";
 import { ModalShell } from "./ModalShell";
 function PledgeCertificateModal({
@@ -6,28 +5,13 @@ function PledgeCertificateModal({
   onClose,
   onDownloadSuccess
 }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [8, -8]), {
-    stiffness: 240,
-    damping: 22
-  });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-8, 8]), {
-    stiffness: 240,
-    damping: 22
-  });
-  const handleMouseMove = (e) => {
+  const handlePointerMove = (e) => {
+    if (e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width * 100;
-    const py = (e.clientY - rect.top) / rect.height * 100;
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
     e.currentTarget.style.setProperty("--gx", `${px}%`);
     e.currentTarget.style.setProperty("--gy", `${py}%`);
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
   };
   const handleDownloadSvg = () => {
     if (!pledge) return;
@@ -87,13 +71,11 @@ function PledgeCertificateModal({
             </button>
           </div>
 
-          <div style={{ perspective: 950 }}>
-            <motion.div
-    onMouseMove={handleMouseMove}
-    onMouseLeave={handleMouseLeave}
-    style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-    className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-7 shadow-[0_24px_56px_rgba(230,0,0,0.22)] overflow-hidden"
-  >
+          <div>
+            <div
+              onPointerMove={handlePointerMove}
+              className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-7 shadow-[0_24px_56px_rgba(230,0,0,0.22)] overflow-hidden"
+            >
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div>
                   <p className="text-[11px] font-bold tracking-wider uppercase text-[#ff6b6b]">
@@ -130,7 +112,7 @@ function PledgeCertificateModal({
                   BloodCare Verified
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           <button

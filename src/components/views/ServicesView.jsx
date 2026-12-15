@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Droplet,
   HeartPulse,
+  MapPin,
   Package,
   Route,
   Search,
@@ -40,6 +41,7 @@ function ServicesView({
   donors,
   onNavigate,
   onOpenPortalTab,
+  onOpenLocator,
   onFindDonorsByGroup,
   onRequestBlood,
   onTrackRequest,
@@ -48,6 +50,14 @@ function ServicesView({
   onOpenEligibility
 }) {
   const services = [
+    {
+      id: "locator",
+      title: "Hospital & Blood Bank Locator",
+      desc: "Explore nearby hospitals, blood banks, trauma centers, and donation hubs on an interactive Google Map with directions.",
+      cta: "Open Live Map",
+      icon: MapPin,
+      action: () => onOpenLocator ? onOpenLocator("all") : onNavigate("locator")
+    },
     {
       id: "request",
       title: "Request Blood",
@@ -242,12 +252,11 @@ function ServicesView({
           </p>
         </div>
         <motion.button
-    type="button"
-    whileHover={{ scale: 1.04 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRegisterDonor}
-    className="btn-sheen px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2"
-  >
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={onRegisterDonor}
+          className="btn-sheen px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2"
+        >
           <UserPlus className="w-4 h-4" aria-hidden="true" />
           Register as a Donor
         </motion.button>

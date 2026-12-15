@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { APIProvider } from "@vis.gl/react-google-maps";
 import { AnimatePresence, MotionConfig, motion, useScroll, useTransform } from "motion/react";
 import {
   AlertTriangle,
   CheckCircle2,
   Droplet,
   Info,
+  MapPin,
   RotateCcw,
   Search,
   X
@@ -34,6 +36,7 @@ import { AboutView } from "./components/views/AboutView";
 import { CampsView } from "./components/views/CampsView";
 import { ContactView } from "./components/views/ContactView";
 import { PortalView } from "./components/views/PortalView";
+import { HospitalLocatorView } from "./components/views/HospitalLocatorView";
 import { RequestBloodModal } from "./components/modals/RequestBloodModal";
 import { ContactDonorModal } from "./components/modals/ContactDonorModal";
 import { RegisterDonorModal } from "./components/modals/RegisterDonorModal";
@@ -48,6 +51,12 @@ import { HostCampModal } from "./components/modals/HostCampModal";
 import { PledgeCertificateModal } from "./components/modals/PledgeCertificateModal";
 import { VerificationModal } from "./components/modals/VerificationModal";
 import { DonationCertificateModal } from "./components/modals/DonationCertificateModal";
+import { useGsapScrollEffects } from "./hooks/useGsapScrollEffects";
+import { getWebGLCapabilities } from "./three/webglUtils";
+
+const AmbientRBCBackdrop = lazy(() =>
+  import("./components/three/AmbientRBCBackdrop").then((m) => ({ default: m.AmbientRBCBackdrop }))
+);
 function readStoredJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -65,12 +74,17 @@ function writeStoredJson(key, value) {
 function formatNowTime() {
   return (/* @__PURE__ */ new Date()).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 }
+const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 function App() {
+  const shellRef = useRef(null);
   const { scrollY } = useScroll();
   const orbTopY = useTransform(scrollY, [0, 1600], [0, -85]);
   const orbBottomY = useTransform(scrollY, [0, 1600], [0, 75]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState("home");
+  useGsapScrollEffects(shellRef, currentView, isLoading);
+  const [locatorCategoryPreset, setLocatorCategoryPreset] = useState("all");
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [portalTab, setPortalTab] = useState("analytics");
   const [donorBloodPreset, setDonorBloodPreset] = useState("all");
   const [donorCityPreset, setDonorCityPreset] = useState("all");
@@ -148,6 +162,11 @@ function App() {
     const timer = window.setTimeout(() => setToast(null), 4e3);
     return () => window.clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    const onQuota = () => setQuotaExceeded(true);
+    window.addEventListener("gmp-quota-exceeded", onQuota);
+    return () => window.removeEventListener("gmp-quota-exceeded", onQuota);
+  }, []);
   useEffect(() => writeStoredJson("bloodcare_donors", donors), [donors]);
   useEffect(() => writeStoredJson("bloodcare_requests", requests), [requests]);
   useEffect(() => writeStoredJson("bloodcare_camps", camps), [camps]);
@@ -177,45 +196,6 @@ function App() {
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
   }, []);
-  useEffect(() => {
-    if (isLoading) return;
-    let observer = null;
-    const timer = window.setTimeout(() => {
-      const targets = Array.from(
-        document.querySelectorAll("main section, main article, .card-glow")
-      );
-      if (targets.length === 0) return;
-      if (!("IntersectionObserver" in window)) {
-        targets.forEach((el) => el.classList.add("is-visible"));
-        return;
-      }
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer?.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
-      );
-      targets.forEach((el, index) => {
-        const rect = el.getBoundingClientRect();
-        el.classList.add("reveal-up");
-        if (rect.top < window.innerHeight * 0.95) {
-          el.classList.add("is-visible");
-        } else {
-          el.style.transitionDelay = `${Math.min(index % 4 * 60, 180)}ms`;
-          observer?.observe(el);
-        }
-      });
-    }, 260);
-    return () => {
-      window.clearTimeout(timer);
-      observer?.disconnect();
-    };
-  }, [currentView, isLoading]);
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -253,7 +233,15 @@ function App() {
       setDonorBloodPreset("all");
       setDonorCityPreset("all");
     }
+    if (view === "locator") {
+      setLocatorCategoryPreset("all");
+    }
     setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openLocator = (category = "all") => {
+    setLocatorCategoryPreset(category);
+    setCurrentView("locator");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const openPortalTab = (tab) => {
@@ -738,9 +726,44 @@ function App() {
     showToast("You have been signed out.", "info");
   };
   const unreadNotifications = notifications.filter((n) => !n.read).length;
-  return <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#06080c] bg-grid-backdrop text-white flex flex-col overflow-x-hidden">
+  const webglAvailable = getWebGLCapabilities().available;
+  const appShell = (
+    <MotionConfig reducedMotion="user">
+      <div
+        ref={shellRef}
+        className="relative min-h-screen bg-[#06080c] bg-grid-backdrop text-white flex flex-col overflow-x-clip"
+      >
         <ScrollProgressBar />
+
+        {quotaExceeded && (
+          <div
+            role="alert"
+            className="sticky top-0 z-[60] w-full bg-amber-950/95 border-b border-amber-500/50 text-amber-100 px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 backdrop-blur-md"
+          >
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+              <span>
+                Google Maps daily demo quota reached (100 req/day). Wait for quota reset or configure your own Google Cloud project.{" "}
+                <a
+                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-bold text-amber-300 hover:text-white"
+                >
+                  Learn more
+                </a>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuotaExceeded(false)}
+              aria-label="Dismiss quota warning"
+              className="text-amber-300 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {
     /* Ambient drifting crimson background aura with scroll parallax */
@@ -756,55 +779,63 @@ function App() {
     className="pointer-events-none fixed -bottom-40 -right-32 w-[460px] h-[460px] rounded-full bg-[#990000]/[0.08] blur-[140px] animate-orb"
   />
 
-        {
-    /* Subtle ambient Red Blood Cell floating particles */
-  }
-        <div
-    aria-hidden="true"
-    className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-  >
-          {[
-    { left: "8%", top: "78%", size: "w-3 h-3", delay: "0s" },
-    { left: "24%", top: "88%", size: "w-2 h-2", delay: "2.5s" },
-    { left: "52%", top: "82%", size: "w-2.5 h-2.5", delay: "5s" },
-    { left: "72%", top: "90%", size: "w-3.5 h-3.5", delay: "1.4s" },
-    { left: "88%", top: "76%", size: "w-2 h-2", delay: "3.8s" },
-    { left: "94%", top: "86%", size: "w-3 h-3", delay: "6.2s" }
-  ].map((particle, idx) => <span
-    key={idx}
-    className={`absolute rounded-full bg-[#e60000]/35 ring-2 ring-[#ff4d4d]/20 animate-rbc ${particle.size}`}
-    style={{
-      left: particle.left,
-      top: particle.top,
-      animationDelay: particle.delay
-    }}
-  />)}
-        </div>
+        {/* 3D Biconcave Red Blood Cell Atmospheric Backdrop (lazy-loaded with CSS fallback) */}
+        {webglAvailable ? (
+          <Suspense fallback={null}>
+            <AmbientRBCBackdrop paused={isLoading} />
+          </Suspense>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+          >
+            {[
+              { left: "8%", top: "78%", size: "w-3 h-3", delay: "0s" },
+              { left: "24%", top: "88%", size: "w-2 h-2", delay: "2.5s" },
+              { left: "52%", top: "82%", size: "w-2.5 h-2.5", delay: "5s" },
+              { left: "72%", top: "90%", size: "w-3.5 h-3.5", delay: "1.4s" },
+              { left: "88%", top: "76%", size: "w-2 h-2", delay: "3.8s" },
+              { left: "94%", top: "86%", size: "w-3 h-3", delay: "6.2s" }
+            ].map((particle, idx) => (
+              <span
+                key={idx}
+                className={`absolute rounded-full bg-[#e60000]/35 ring-2 ring-[#ff4d4d]/20 animate-rbc ${particle.size}`}
+                style={{
+                  left: particle.left,
+                  top: particle.top,
+                  animationDelay: particle.delay
+                }}
+              />
+            ))}
+          </div>
+        )}
 
         <AnimatePresence>
           {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
         </AnimatePresence>
 
         <Navbar
-    currentView={currentView}
-    onNavigate={navigateTo}
-    onOpenLogin={() => setIsLoginOpen(true)}
-    user={user}
-    onLogout={handleLogout}
-  />
+          currentView={currentView}
+          onNavigate={navigateTo}
+          onOpenLogin={() => setIsLoginOpen(true)}
+          user={user}
+          onLogout={handleLogout}
+        />
 
         <main className="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <AnimatePresence mode="wait">
             <motion.div
-    key={currentView}
-    initial={{ opacity: 0, y: 12 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: -10 }}
-    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-  >
+              key={currentView}
+              initial={{ opacity: 0, y: 14, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.99 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            >
               {currentView === "home" && <HomeDashboard
     onNavigate={navigateTo}
     onOpenPortalTab={openPortalTab}
+    onOpenLocator={openLocator}
+    apiKeyAvailable={Boolean(MAPS_API_KEY)}
     onFindDonorsByGroup={handleFindDonorsByGroup}
     onSelectCity={handleSelectCity}
     onRequestBlood={openPlainRequestBlood}
@@ -828,6 +859,15 @@ function App() {
     galleryImages={galleryImages}
   />}
 
+              {currentView === "locator" && <HospitalLocatorView
+    initialCategory={locatorCategoryPreset}
+    onNavigate={navigateTo}
+    onRequestAtHospital={handleRequestAtHospital}
+    onBookDonationSlot={() => openPortalTab("appointments")}
+    onEmergencySOS={() => setIsEmergencySOSOpen(true)}
+    apiKeyAvailable={Boolean(MAPS_API_KEY)}
+  />}
+
               {currentView === "donors" && <DonorsView
     donors={donors}
     donationRecords={donationRecords}
@@ -845,6 +885,7 @@ function App() {
     donors={donors}
     onNavigate={navigateTo}
     onOpenPortalTab={openPortalTab}
+    onOpenLocator={openLocator}
     onFindDonorsByGroup={handleFindDonorsByGroup}
     onRequestBlood={openPlainRequestBlood}
     onTrackRequest={() => setIsTrackRequestOpen(true)}
@@ -1038,6 +1079,7 @@ function App() {
     isOpen={isEmergencySOSOpen}
     onClose={() => setIsEmergencySOSOpen(false)}
     onRequestBlood={openPlainRequestBlood}
+    onOpenEmergencyLocator={() => openLocator("emergency")}
   />
         <EligibilityCheckerModal
     isOpen={isEligibilityOpen}
@@ -1050,6 +1092,7 @@ function App() {
     donors={donors}
     camps={camps}
     onNavigate={navigateTo}
+    onOpenLocator={openLocator}
     onSelectDonor={(donor) => setContactDonorTarget(donor)}
     onSelectCamp={(camp) => setBookingCampTarget(camp)}
     onRequestBlood={openPlainRequestBlood}
@@ -1071,6 +1114,7 @@ function App() {
     currentView={currentView}
     unreadNotifications={unreadNotifications}
     onNavigate={navigateTo}
+    onOpenLocator={openLocator}
     onOpenSearch={() => setIsSearchOpen(true)}
     onRequestBlood={openPlainRequestBlood}
     onOpenEligibility={() => setIsEligibilityOpen(true)}
@@ -1090,6 +1134,15 @@ function App() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
+              <button
+    type="button"
+    onClick={() => openLocator("all")}
+    className="hover:text-white inline-flex items-center gap-1 cursor-pointer"
+  >
+                <MapPin className="w-3.5 h-3.5 text-[#ff5252]" aria-hidden="true" />
+                Hospital Locator
+              </button>
+              <span aria-hidden="true">·</span>
               <button
     type="button"
     onClick={() => openPortalTab("analytics")}
@@ -1151,7 +1204,21 @@ function App() {
           </div>
         </footer>
       </div>
-    </MotionConfig>;
+    </MotionConfig>
+  );
+
+  if (!MAPS_API_KEY) {
+    return appShell;
+  }
+
+  return (
+    <APIProvider
+      apiKey={MAPS_API_KEY}
+      libraries={["places", "marker", "routes"]}
+    >
+      {appShell}
+    </APIProvider>
+  );
 }
 export {
   App as default

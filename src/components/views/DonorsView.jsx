@@ -238,10 +238,9 @@ function DonorsView({
           </div>
 
           <motion.button
-    type="button"
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRegisterDonor}
+            type="button"
+            whileTap={{ scale: 0.985 }}
+            onClick={onRegisterDonor}
     className="btn-sheen lg:col-span-2 h-11 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
   >
             <UserPlus className="w-4 h-4" aria-hidden="true" />
@@ -460,9 +459,9 @@ function DonorsView({
                     </div>
 
                     <motion.button
-    type="button"
-    whileTap={{ scale: 0.97 }}
-    onClick={() => onContactDonor(donor)}
+                      type="button"
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => onContactDonor(donor)}
     className="mt-5 w-full h-11 rounded-lg border border-[#e60000] text-[#ff5252] hover:bg-[#e60000] hover:text-white text-sm font-bold transition-colors duration-150 cursor-pointer"
   >
                       Contact Donor

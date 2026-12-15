@@ -9,6 +9,7 @@ import {
   Home,
   Images,
   LayoutGrid,
+  MapPin,
   Search,
   Siren,
   Tent,
@@ -20,6 +21,7 @@ function QuickActionDock({
   currentView,
   unreadNotifications = 0,
   onNavigate,
+  onOpenLocator,
   onOpenSearch,
   onRequestBlood,
   onOpenEligibility,
@@ -78,6 +80,12 @@ function QuickActionDock({
 
   const toolItems = [
     {
+      id: "locator",
+      label: "Hospital & Blood Bank Map",
+      icon: MapPin,
+      onClick: () => (onOpenLocator ? onOpenLocator("all") : onNavigate("locator"))
+    },
+    {
       id: "eligibility",
       label: "Eligibility Check",
       icon: ClipboardCheck,
@@ -93,6 +101,13 @@ function QuickActionDock({
   ];
 
   const mobileSecondaryItems = [
+    {
+      id: "locator",
+      label: "Hospital Map",
+      icon: MapPin,
+      active: currentView === "locator",
+      onClick: () => (onOpenLocator ? onOpenLocator("all") : onNavigate("locator"))
+    },
     {
       id: "camps",
       label: "Camps",
@@ -123,7 +138,7 @@ function QuickActionDock({
     }
   ];
 
-  const isMoreActive = currentView === "camps" || currentView === "gallery";
+  const isMoreActive = currentView === "camps" || currentView === "gallery" || currentView === "locator";
 
   const handleDesktopAction = (action, keepOpen = false) => {
     if (!keepOpen) setDesktopOpen(false);
@@ -149,8 +164,7 @@ function QuickActionDock({
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 24 }}
-              whileHover={{ x: -4 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.985 }}
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               onClick={() => setDesktopOpen(true)}
               className="fixed right-0 top-1/2 -translate-y-1/2 z-40 group flex flex-col items-center gap-2.5 px-2.5 py-4 rounded-l-2xl border border-r-0 border-[#283246] hover:border-[#e60000]/70 bg-gradient-to-b from-[#161c29]/95 to-[#0b0e15]/95 backdrop-blur-xl shadow-[-10px_14px_34px_rgba(0,0,0,0.72),inset_1px_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
@@ -232,8 +246,7 @@ function QuickActionDock({
                       <motion.button
                         key={item.id}
                         type="button"
-                        whileHover={{ y: -2, scale: 1.02 }}
-                        whileTap={{ scale: 0.97 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => handleDesktopAction(item.onClick)}
                         className={`relative px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_6px_14px_rgba(0,0,0,0.3)] ${
                           item.id === "portal" ? "col-span-2 justify-between" : ""
@@ -268,8 +281,7 @@ function QuickActionDock({
                       <motion.button
                         key={tool.id}
                         type="button"
-                        whileHover={{ x: -2 }}
-                        whileTap={{ scale: 0.98 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => handleDesktopAction(tool.onClick)}
                         className="w-full px-3 py-2.5 rounded-xl bg-[#10151f] hover:bg-[#171e2c] border border-[#1e2636] hover:border-[#2e3950] text-xs font-semibold text-[#d1d5db] hover:text-white flex items-center justify-between transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                       >
@@ -291,8 +303,7 @@ function QuickActionDock({
                 <div className="space-y-2 pt-1 border-t border-[#1e2533]">
                   <motion.button
                     type="button"
-                    whileHover={{ y: -2, scale: 1.01 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.985 }}
                     onClick={() => handleDesktopAction(onRequestBlood)}
                     className="btn-sheen btn-3d-red w-full px-4 py-2.5 rounded-xl bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
@@ -302,8 +313,7 @@ function QuickActionDock({
 
                   <motion.button
                     type="button"
-                    whileHover={{ y: -2, scale: 1.01 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.985 }}
                     onClick={() => handleDesktopAction(onEmergencySOS)}
                     className="w-full px-4 py-2.5 rounded-xl bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/50 text-[#ff6b6b] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
                   >
@@ -363,7 +373,7 @@ function QuickActionDock({
                       key={item.id}
                       type="button"
                       onClick={() => handleMobileAction(item.onClick)}
-                      className={`min-h-[46px] px-3 py-2.5 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${
+                      className={`min-h-[46px] px-3 py-2.5 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer active:scale-[0.985] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${
                         item.active
                           ? "bg-[#e60000]/18 border-[#e60000]/50 text-white"
                           : "bg-[#12161f] border-[#1e2533] text-[#d1d5db] hover:text-white hover:border-[#2a3345]"
@@ -382,7 +392,7 @@ function QuickActionDock({
               <button
                 type="button"
                 onClick={() => handleMobileAction(onEmergencySOS)}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/50 text-[#ff6b6b] hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-[0.98]"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/50 text-[#ff6b6b] hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-[0.985]"
               >
                 <Siren className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Emergency SOS Helpline</span>
@@ -401,7 +411,7 @@ function QuickActionDock({
           <button
             type="button"
             onClick={() => handleMobileAction(() => onNavigate("home"))}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-[0.985] ${
               currentView === "home" ? "text-white" : "text-[#8b95a5] hover:text-white"
             }`}
           >
@@ -423,7 +433,7 @@ function QuickActionDock({
           <button
             type="button"
             onClick={() => handleMobileAction(() => onNavigate("donors"))}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-[0.985] ${
               currentView === "donors" ? "text-white" : "text-[#8b95a5] hover:text-white"
             }`}
           >
@@ -446,7 +456,7 @@ function QuickActionDock({
             <button
               type="button"
               onClick={() => handleMobileAction(onRequestBlood)}
-              className="btn-sheen btn-3d-red min-h-[44px] px-3 py-1.5 rounded-xl bg-[#e60000] hover:bg-[#c40000] text-white flex flex-col items-center justify-center gap-0.5 cursor-pointer active:scale-95"
+              className="btn-sheen btn-3d-red min-h-[44px] px-3 py-1.5 rounded-xl bg-[#e60000] hover:bg-[#c40000] text-white flex flex-col items-center justify-center gap-0.5 cursor-pointer active:scale-[0.985]"
             >
               <Droplet className="w-4 h-4 fill-white" aria-hidden="true" />
               <span className="text-[10px] font-bold tracking-tight whitespace-nowrap">
@@ -458,7 +468,7 @@ function QuickActionDock({
           <button
             type="button"
             onClick={() => handleMobileAction(() => onNavigate("portal"))}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-[0.985] ${
               currentView === "portal" ? "text-white" : "text-[#8b95a5] hover:text-white"
             }`}
           >
@@ -488,7 +498,7 @@ function QuickActionDock({
             type="button"
             aria-expanded={mobileSheetOpen}
             onClick={() => setMobileSheetOpen((prev) => !prev)}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors cursor-pointer active:scale-[0.985] ${
               mobileSheetOpen || isMoreActive ? "text-white" : "text-[#8b95a5] hover:text-white"
             }`}
           >

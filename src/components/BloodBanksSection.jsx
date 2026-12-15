@@ -128,8 +128,7 @@ function BloodBanksSection({
     return <motion.button
       key={bank.id}
       type="button"
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.96 }}
+      whileTap={{ scale: 0.985 }}
       onClick={() => setSelectedBankId(isSelected ? null : bank.id)}
       style={{ top: bank.coordinates.top, left: bank.coordinates.left }}
       className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shadow-lg ${isSelected ? "bg-[#e60000] border-[#ff5252] text-white z-20" : "bg-[#06080c]/95 hover:bg-[#181d29] border-[#2a3345] text-white z-10"}`}

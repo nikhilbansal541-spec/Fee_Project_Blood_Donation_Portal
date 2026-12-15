@@ -62,8 +62,7 @@ function TrackRequestModal({
         </div>
         <motion.button
     type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
+    whileTap={{ scale: 0.985 }}
     onClick={onOpenNewRequest}
     className="btn-sheen h-10 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
   >

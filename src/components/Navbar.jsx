@@ -28,7 +28,7 @@ function Navbar({
     setMobileMenuOpen(false);
   };
   return <header
-    className={`sticky top-0 z-40 w-full border-b transition-colors duration-200 ${isScrolled ? "border-[#e60000]/30 bg-[#06080c]/95 backdrop-blur-xl shadow-[0_10px_36px_rgba(0,0,0,0.55)]" : "border-[#1e2533] bg-[#06080c]/85 backdrop-blur-md"}`}
+    className={`sticky top-0 z-50 w-full border-b backdrop-blur-md transition-colors duration-200 ${isScrolled ? "border-[#e60000]/30 bg-[#06080c]/85 shadow-[0_10px_36px_rgba(0,0,0,0.55)]" : "border-[#1e2533] bg-[#06080c]/75"}`}
   >
       <div
     aria-hidden="true"
@@ -39,12 +39,11 @@ function Navbar({
     /* Zone 1: Brand wordmark */
   }
         <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.97 }}
-    onClick={() => handleNav("home")}
-    className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] rounded-md px-1"
-  >
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={() => handleNav("home")}
+          className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] rounded-md px-1"
+        >
           <Droplet
     className="w-5 h-5 text-[#e60000] fill-[#e60000] drop-shadow-[0_0_8px_rgba(230,0,0,0.75)] animate-heartbeat"
     aria-hidden="true"
@@ -93,22 +92,20 @@ function Navbar({
                 <span className="truncate">{user.name} · {user.bloodGroup}</span>
               </button>
               <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.97 }}
-    onClick={onLogout}
-    className="px-4 py-2 rounded-lg border border-[#2a3345] bg-[#12161f] hover:border-[#e60000] hover:text-white text-[#d1d5db] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer flex items-center gap-1.5"
-  >
+                type="button"
+                whileTap={{ scale: 0.985 }}
+                onClick={onLogout}
+                className="px-4 py-2 rounded-lg border border-[#2a3345] bg-[#12161f] hover:border-[#e60000] hover:text-white text-[#d1d5db] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer flex items-center gap-1.5"
+              >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Sign Out
               </motion.button>
             </div> : <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onOpenLogin}
-    className="btn-sheen hidden md:inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e60000]"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={onOpenLogin}
+              className="btn-sheen hidden md:inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e60000]"
+            >
               Login
             </motion.button>}
 

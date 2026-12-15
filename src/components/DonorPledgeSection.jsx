@@ -114,11 +114,10 @@ function DonorPledgeSection({
             </div>
 
             <motion.button
-    type="submit"
-    whileHover={{ scale: 1.015 }}
-    whileTap={{ scale: 0.97 }}
-    className="btn-sheen w-full h-11 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
-  >
+              type="submit"
+              whileTap={{ scale: 0.985 }}
+              className="btn-sheen w-full h-11 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
               <HeartHandshake className="w-4 h-4" aria-hidden="true" />
               Generate Pledge Certificate
             </motion.button>

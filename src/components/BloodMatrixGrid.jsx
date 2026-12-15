@@ -107,8 +107,7 @@ function BloodMatrixGrid({ donors, onFindDonorsByGroup }) {
     return <td key={rec} className="p-1">
                           <motion.button
       type="button"
-      whileHover={{ scale: 1.12 }}
-      whileTap={{ scale: 0.94 }}
+      whileTap={{ scale: 0.985 }}
       onMouseEnter={() => {
         setFocusDonor(donor);
         setFocusRecipient(rec);

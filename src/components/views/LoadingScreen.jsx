@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Droplet } from "lucide-react";
+
+const LoadingBloodDrop3D = lazy(() =>
+  import("../three/LoadingBloodDrop3D").then((m) => ({ default: m.LoadingBloodDrop3D }))
+);
+
 function LoadingScreen({ onComplete }) {
   const [percentage, setPercentage] = useState(0);
   useEffect(() => {
@@ -54,39 +59,46 @@ function LoadingScreen({ onComplete }) {
     transition={{ type: "spring", stiffness: 300, damping: 24 }}
     className="relative z-10 w-full max-w-[440px] bg-[#12161f] border border-[#1e2533] rounded-3xl p-8 text-center shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
   >
-        {
-    /* Dropper & Falling Droplet Animation */
-  }
-        <div className="relative h-40 w-full flex flex-col items-center justify-between mb-4">
-          <div className="relative w-3.5 h-6 rounded-t-sm rounded-b bg-gradient-to-b from-gray-500 via-gray-400 to-gray-600 z-10">
-            <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1.5 bg-gray-400 rounded-b-sm" />
-          </div>
+        {/* 3D Blood Drop Showcase with SVG Liquid Beaker Fallback */}
+        <div className="mb-4">
+          {(() => {
+            const loaderSvgFallback = (
+              <div className="relative h-40 w-full flex flex-col items-center justify-between">
+                <div className="relative w-3.5 h-6 rounded-t-sm rounded-b bg-gradient-to-b from-gray-500 via-gray-400 to-gray-600 z-10">
+                  <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1.5 bg-gray-400 rounded-b-sm" />
+                </div>
 
-          <div className="absolute top-7 left-1/2 w-[22px] h-[30px] animate-drop-fall pointer-events-none z-20">
-            <svg viewBox="0 0 24 32" className="w-full h-full fill-[#e60000] drop-shadow-[0_0_12px_rgba(230,0,0,0.9)]">
-              <path d="M12 0 C12 0 3 14 3 22 C3 27.5 7 32 12 32 C17 32 21 27.5 21 22 C21 14 12 0 12 0 Z" />
-            </svg>
-          </div>
+                <div className="absolute top-7 left-1/2 w-[22px] h-[30px] animate-drop-fall pointer-events-none z-20">
+                  <svg viewBox="0 0 24 32" className="w-full h-full fill-[#e60000] drop-shadow-[0_0_12px_rgba(230,0,0,0.9)]">
+                    <path d="M12 0 C12 0 3 14 3 22 C3 27.5 7 32 12 32 C17 32 21 27.5 21 22 C21 14 12 0 12 0 Z" />
+                  </svg>
+                </div>
 
-          <div className="relative w-[84px] h-[100px] border-2 border-[#e60000]/45 rounded-t-md rounded-b-[18px] bg-[#090c12]/90 overflow-hidden flex flex-col justify-end shadow-[inset_0_0_20px_rgba(0,0,0,0.8),0_0_24px_rgba(230,0,0,0.28)] z-10">
-            <div className="absolute top-1/2 left-1/2 w-7 h-7 rounded-full border-2 border-[#ff4d4d] opacity-0 animate-ripple pointer-events-none" />
-            <div
-    className="w-full bg-gradient-to-t from-[#750000] via-[#cc0000] to-[#ff1a1a] transition-all duration-100 relative overflow-hidden"
-    style={{ height: `${Math.max(15, percentage)}%` }}
-  >
-              {
-    /* Liquid wave crest */
-  }
-              <div className="absolute -top-1.5 left-0 w-[200%] h-3 flex animate-wave opacity-75">
-                <svg viewBox="0 0 120 12" preserveAspectRatio="none" className="w-1/2 h-full fill-[#ff6b6b]">
-                  <path d="M0,6 Q15,0 30,6 T60,6 T90,6 T120,6 L120,12 L0,12 Z" />
-                </svg>
-                <svg viewBox="0 0 120 12" preserveAspectRatio="none" className="w-1/2 h-full fill-[#ff6b6b]">
-                  <path d="M0,6 Q15,0 30,6 T60,6 T90,6 T120,6 L120,12 L0,12 Z" />
-                </svg>
+                <div className="relative w-[84px] h-[100px] border-2 border-[#e60000]/45 rounded-t-md rounded-b-[18px] bg-[#090c12]/90 overflow-hidden flex flex-col justify-end shadow-[inset_0_0_20px_rgba(0,0,0,0.8),0_0_24px_rgba(230,0,0,0.28)] z-10">
+                  <div className="absolute top-1/2 left-1/2 w-7 h-7 rounded-full border-2 border-[#ff4d4d] opacity-0 animate-ripple pointer-events-none" />
+                  <div
+                    className="w-full bg-gradient-to-t from-[#750000] via-[#cc0000] to-[#ff1a1a] transition-all duration-100 relative overflow-hidden"
+                    style={{ height: `${Math.max(15, percentage)}%` }}
+                  >
+                    <div className="absolute -top-1.5 left-0 w-[200%] h-3 flex animate-wave opacity-75">
+                      <svg viewBox="0 0 120 12" preserveAspectRatio="none" className="w-1/2 h-full fill-[#ff6b6b]">
+                        <path d="M0,6 Q15,0 30,6 T60,6 T90,6 T120,6 L120,12 L0,12 Z" />
+                      </svg>
+                      <svg viewBox="0 0 120 12" preserveAspectRatio="none" className="w-1/2 h-full fill-[#ff6b6b]">
+                        <path d="M0,6 Q15,0 30,6 T60,6 T90,6 T120,6 L120,12 L0,12 Z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+
+            return (
+              <Suspense fallback={loaderSvgFallback}>
+                <LoadingBloodDrop3D percentage={percentage} fallback={loaderSvgFallback} />
+              </Suspense>
+            );
+          })()}
         </div>
 
         <h1 className="text-3xl font-extrabold tracking-tight mb-1">
@@ -110,10 +122,9 @@ function LoadingScreen({ onComplete }) {
         </div>
 
         <motion.button
-    type="button"
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.97 }}
-    onClick={onComplete}
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={onComplete}
     className="btn-sheen crimson-glow-soft w-full h-11 rounded-xl bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer shadow-[0_8px_24px_rgba(230,0,0,0.35)]"
   >
           <Droplet className="w-4 h-4 fill-current animate-heartbeat" aria-hidden="true" />

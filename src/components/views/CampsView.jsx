@@ -47,12 +47,11 @@ function CampsView({ camps, onBookCamp, onOpenHostCamp }) {
         </div>
 
         <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onOpenHostCamp}
-    className="btn-sheen px-4 py-2 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-  >
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={onOpenHostCamp}
+          className="btn-sheen px-4 py-2 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+        >
           <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
           Organize a Blood Camp
         </motion.button>
@@ -78,11 +77,10 @@ function CampsView({ camps, onBookCamp, onOpenHostCamp }) {
   />
         <div className="relative h-36 w-full">
           {visibleCamps.map((camp, idx) => <motion.button
-    key={camp.id}
-    type="button"
-    whileHover={{ scale: 1.06 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={() => onBookCamp(camp)}
+            key={camp.id}
+            type="button"
+            whileTap={{ scale: 0.985 }}
+            onClick={() => onBookCamp(camp)}
     style={{ top: camp.coordinates.top, left: camp.coordinates.left }}
     className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 bg-[#06080c] hover:bg-[#e60000] border border-[#2a3345] hover:border-[#e60000] px-3 py-1.5 rounded-lg text-xs font-semibold text-white whitespace-nowrap transition-colors duration-150 cursor-pointer shadow-lg"
   >
@@ -118,7 +116,6 @@ function CampsView({ camps, onBookCamp, onOpenHostCamp }) {
         damping: 26,
         delay: idx * 0.05
       }}
-      whileHover={{ y: -5 }}
       className="card-glow bg-[#12161f] border border-[#1e2533] hover:border-[#e60000]/55 rounded-2xl p-6 flex flex-col justify-between"
     >
                 <div>
@@ -168,10 +165,10 @@ function CampsView({ camps, onBookCamp, onOpenHostCamp }) {
                 </div>
 
                 <motion.button
-      type="button"
-      whileTap={{ scale: 0.97 }}
-      disabled={remaining === 0}
-      onClick={() => onBookCamp(camp)}
+                  type="button"
+                  whileTap={{ scale: 0.985 }}
+                  disabled={remaining === 0}
+                  onClick={() => onBookCamp(camp)}
       className="btn-sheen w-full h-11 rounded-lg bg-[#e60000] hover:bg-[#c40000] disabled:bg-[#2a3345] disabled:text-[#8b95a5] text-white text-sm font-bold transition-colors cursor-pointer"
     >
                   {remaining === 0 ? "Camp Full" : "Reserve Free Slot"}

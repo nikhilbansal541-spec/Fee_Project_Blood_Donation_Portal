@@ -1,4 +1,3 @@
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { CheckCircle2, Download, Droplet, ExternalLink, MapPin, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { QrCodeGraphic } from "../QrCodeGraphic";
 import { ModalShell } from "./ModalShell";
@@ -9,28 +8,13 @@ function DonorCardModal({
   onDownloadSuccess,
   onOpenVerification
 }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [10, -10]), {
-    stiffness: 260,
-    damping: 22
-  });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-10, 10]), {
-    stiffness: 260,
-    damping: 22
-  });
-  const handleMouseMove = (e) => {
+  const handlePointerMove = (e) => {
+    if (e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width * 100;
-    const py = (e.clientY - rect.top) / rect.height * 100;
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
     e.currentTarget.style.setProperty("--gx", `${px}%`);
     e.currentTarget.style.setProperty("--gy", `${py}%`);
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
   };
   const verificationUrl = donor && typeof window !== "undefined" ? `${window.location.origin}/#verify/donor/${donor.id}` : donor ? `bloodcare://verify/donor/${donor.id}` : "";
   const handleDownloadPass = () => {
@@ -88,13 +72,11 @@ function DonorCardModal({
             </button>
           </div>
 
-          <div style={{ perspective: 900 }}>
-            <motion.div
-    onMouseMove={handleMouseMove}
-    onMouseLeave={handleMouseLeave}
-    style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-    className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#12161f] to-[#080b10] p-6 shadow-[0_20px_50px_rgba(230,0,0,0.22)] overflow-hidden"
-  >
+          <div>
+            <div
+              onPointerMove={handlePointerMove}
+              className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#12161f] to-[#080b10] p-6 shadow-[0_20px_50px_rgba(230,0,0,0.22)] overflow-hidden"
+            >
               <div
     aria-hidden="true"
     className="pointer-events-none absolute -top-16 -right-16 w-44 h-44 rounded-full bg-[#e60000]/20 blur-2xl"
@@ -149,7 +131,7 @@ function DonorCardModal({
                   {donor.donationsCount} Donations
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {onOpenVerification && <button

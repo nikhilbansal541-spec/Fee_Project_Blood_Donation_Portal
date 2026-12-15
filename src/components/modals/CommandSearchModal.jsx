@@ -3,6 +3,7 @@ import {
   Building2,
   ClipboardCheck,
   Droplet,
+  MapPin,
   Search,
   Siren,
   Tent,
@@ -17,6 +18,7 @@ function CommandSearchModal({
   donors,
   camps,
   onNavigate,
+  onOpenLocator,
   onSelectDonor,
   onSelectCamp,
   onRequestBlood,
@@ -82,7 +84,7 @@ function CommandSearchModal({
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#8b95a5] mb-2">
             Quick Actions
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
     type="button"
     onClick={() => closeAnd(onRequestBlood)}
@@ -90,6 +92,14 @@ function CommandSearchModal({
   >
               <Droplet className="w-4 h-4 text-[#e60000]" aria-hidden="true" />
               Request Blood
+            </button>
+            <button
+    type="button"
+    onClick={() => closeAnd(() => (onOpenLocator ? onOpenLocator("all") : onNavigate("locator")))}
+    className="p-2.5 rounded-lg bg-[#090c12] hover:bg-[#181d29] border border-[#1e2533] text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
+  >
+              <MapPin className="w-4 h-4 text-[#ff5252]" aria-hidden="true" />
+              Hospital &amp; Blood Bank Map
             </button>
             <button
     type="button"

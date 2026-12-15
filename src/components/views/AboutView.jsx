@@ -157,21 +157,19 @@ function AboutView({
           </p>
           <div className="flex flex-wrap gap-3">
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRegisterDonor}
-    className="btn-sheen px-5 py-2.5 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={onRegisterDonor}
+              className="btn-sheen px-5 py-2.5 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold cursor-pointer"
+            >
               Become a Donor
             </motion.button>
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={() => onNavigate("donors")}
-    className="px-5 py-2.5 rounded-lg border border-[#2a3345] hover:border-[#e60000] text-white text-sm font-semibold cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={() => onNavigate("donors")}
+              className="px-5 py-2.5 rounded-lg border border-[#2a3345] hover:border-[#e60000] text-white text-sm font-semibold cursor-pointer"
+            >
               View Donors
             </motion.button>
           </div>
@@ -186,7 +184,6 @@ function AboutView({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ delay: idx * 0.06, duration: 0.35 }}
-      whileHover={{ y: -5 }}
       className="card-glow bg-[#12161f] hover:bg-[#181d29] border border-[#1e2533] hover:border-[#e60000]/55 rounded-2xl p-6"
     >
                 <Icon className="w-6 h-6 text-[#e60000] mb-3" aria-hidden="true" />
@@ -207,7 +204,6 @@ function AboutView({
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, amount: 0.2 }}
     transition={{ delay: idx * 0.06, duration: 0.35 }}
-    whileHover={{ y: -4 }}
     className="card-glow bg-[#12161f] border border-[#1e2533] hover:border-[#e60000]/45 rounded-2xl p-6 text-center"
   >
             <p className="text-xs font-semibold text-[#8b95a5] mb-1.5">{stat.label}</p>
@@ -377,12 +373,11 @@ function AboutView({
           </p>
         </div>
         <motion.button
-    type="button"
-    whileHover={{ scale: 1.04 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRegisterDonor}
-    className="btn-sheen px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
-  >
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={onRegisterDonor}
+          className="btn-sheen px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
+        >
           Register as a Donor
         </motion.button>
       </motion.section>

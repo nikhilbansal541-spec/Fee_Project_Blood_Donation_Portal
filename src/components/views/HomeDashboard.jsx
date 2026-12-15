@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { motion } from "motion/react";
 import {
   Activity,
@@ -24,6 +24,12 @@ import { CityDemandRadar } from "../CityDemandRadar";
 import { CommunityStoriesSection } from "../CommunityStoriesSection";
 import { DonationGallerySection } from "../DonationGallerySection";
 import { SpotlightCard } from "../SpotlightCard";
+import { HospitalLocatorModule } from "../locator/HospitalLocatorModule";
+
+const HeroBloodDropCanvas = lazy(() =>
+  import("../three/HeroBloodDropCanvas").then((m) => ({ default: m.HeroBloodDropCanvas }))
+);
+
 const STORY_STEPS = [
   { num: "01", title: "One Donor", desc: "A decision to help someone in need." },
   { num: "02", title: "One Donation", desc: "A single unit carries genuine hope." },
@@ -64,6 +70,8 @@ const cardItem = {
 function HomeDashboard({
   onNavigate,
   onOpenPortalTab,
+  onOpenLocator,
+  apiKeyAvailable = true,
   onFindDonorsByGroup,
   onSelectCity,
   onRequestBlood,
@@ -193,43 +201,39 @@ function HomeDashboard({
 
           <motion.div variants={heroItem} className="flex flex-wrap items-center gap-3">
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03, y: -2 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRequestBlood}
-    className="btn-sheen btn-3d-red crimson-glow-soft px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={onRequestBlood}
+              className="btn-sheen btn-3d-red crimson-glow-soft px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
+            >
               <HeartHandshake className="w-4 h-4 animate-heartbeat" aria-hidden="true" />
               Request Blood
             </motion.button>
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03, y: -2 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={() => onNavigate("donors")}
-    className="px-5 py-3 rounded-lg bg-[#12161f] hover:bg-[#181d29] border border-[#252e40] text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={() => onNavigate("donors")}
+              className="px-5 py-3 rounded-lg bg-[#12161f] hover:bg-[#181d29] border border-[#252e40] text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
+            >
               <Search className="w-4 h-4" aria-hidden="true" />
               Find Donors
             </motion.button>
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03, y: -2 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onEmergencySOS}
-    className="px-5 py-3 rounded-lg bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/50 text-[#ff6b6b] hover:text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={onEmergencySOS}
+              className="px-5 py-3 rounded-lg bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/50 text-[#ff6b6b] hover:text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
+            >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
               24/7 SOS
             </motion.button>
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03, y: -2 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onOpenSearch}
-    title="Quick Search (Ctrl+K / Cmd+K)"
-    className="px-3.5 py-3 rounded-lg bg-[#0c1017] hover:bg-[#181d29] border border-[#1e2533] text-[#9ca3af] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={onOpenSearch}
+              title="Quick Search (Ctrl+K / Cmd+K)"
+              className="px-3.5 py-3 rounded-lg bg-[#0c1017] hover:bg-[#181d29] border border-[#1e2533] text-[#9ca3af] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
+            >
               <Command className="w-3.5 h-3.5 text-[#ff5252]" aria-hidden="true" />
               <span>Quick Search</span>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-tabular bg-[#12161f] border border-[#252e40] rounded text-[#9ca3af]">
@@ -237,12 +241,11 @@ function HomeDashboard({
               </kbd>
             </motion.button>
             <motion.button
-    type="button"
-    whileHover={{ scale: 1.03, y: -2 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={() => onOpenPortalTab ? onOpenPortalTab("analytics") : onNavigate("portal")}
-    className="px-3.5 py-3 rounded-lg bg-[#0c1017] hover:bg-[#181d29] border border-[#1e2533] hover:border-[#e60000]/55 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-  >
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={() => onOpenPortalTab ? onOpenPortalTab("analytics") : onNavigate("portal")}
+              className="px-3.5 py-3 rounded-lg bg-[#0c1017] hover:bg-[#181d29] border border-[#1e2533] hover:border-[#e60000]/55 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
+            >
               <Activity className="w-3.5 h-3.5 text-[#ff5252]" aria-hidden="true" />
               <span>Portal Hub</span>
             </motion.button>
@@ -260,14 +263,14 @@ function HomeDashboard({
     className="hero-3d-frame h-full bg-[#12161f] border border-[#252e40] hover:border-[#e60000]/55 rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 items-stretch transition-colors"
   >
             <div className="bg-[#090c12] p-5 sm:p-6 flex flex-col justify-between gap-4 border-b sm:border-b-0 sm:border-r border-[#1e2533]">
-              {STORY_STEPS.map((step, index) => <motion.div
-    key={step.num}
-    initial={{ opacity: 0, x: -12 }}
-    animate={{ opacity: 1, x: 0 }}
-    transition={{ delay: 0.18 + index * 0.08, duration: 0.35 }}
-    whileHover={{ x: 5 }}
-    className={`${index !== 0 ? "pt-3 border-t border-[#1a202c]" : ""} transition-transform duration-150`}
-  >
+              {STORY_STEPS.map((step, index) => (
+                <motion.div
+                  key={step.num}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.18 + index * 0.08, duration: 0.35 }}
+                  className={`${index !== 0 ? "pt-3 border-t border-[#1a202c]" : ""}`}
+                >
                   <div className="flex items-baseline gap-2">
                     <span className="font-mono-tabular text-xs font-bold text-[#e60000]">
                       {step.num}.
@@ -275,70 +278,86 @@ function HomeDashboard({
                     <h2 className="text-sm font-bold text-white">{step.title}</h2>
                   </div>
                   <p className="text-xs text-[#8b95a5] mt-1">{step.desc}</p>
-                </motion.div>)}
+                </motion.div>
+              ))}
             </div>
 
             <div className="relative min-h-[260px] flex flex-col justify-end p-5 bg-gradient-to-br from-[#1f090d] via-[#10131b] to-[#06080c] overflow-hidden group">
-              <svg
-    aria-hidden="true"
-    viewBox="0 0 320 260"
-    className="absolute inset-0 w-full h-full opacity-95 pointer-events-none transition-transform duration-500 ease-out group-hover:scale-105"
-    preserveAspectRatio="xMidYMid slice"
-  >
-                <defs>
-                  <radialGradient id="storyGlow" cx="55%" cy="35%" r="55%">
-                    <stop offset="0%" stopColor="#e60000" stopOpacity="0.48" />
-                    <stop offset="100%" stopColor="#06080c" stopOpacity="0" />
-                  </radialGradient>
-                  <linearGradient id="dropBody" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ff4d4d" />
-                    <stop offset="55%" stopColor="#cc0000" />
-                    <stop offset="100%" stopColor="#4d0000" />
-                  </linearGradient>
-                </defs>
-                <rect width="320" height="260" fill="url(#storyGlow)" />
-                <g stroke="#2a161b" strokeWidth="1" opacity="0.6">
-                  <line x1="0" y1="65" x2="320" y2="65" />
-                  <line x1="0" y1="130" x2="320" y2="130" />
-                  <line x1="80" y1="0" x2="80" y2="260" />
-                  <line x1="160" y1="0" x2="160" y2="260" />
-                  <line x1="240" y1="0" x2="240" y2="260" />
-                </g>
-                <path
-    d="M0 132 L78 132 L92 104 L108 156 L124 88 L140 144 L154 132 L320 132"
-    fill="none"
-    stroke="#ff4d4d"
-    strokeWidth="2.5"
-    className="animate-ecg"
-  />
-                <g className="animate-float-drop">
-                  <path
-    d="M160 26 C160 26 112 86 112 120 A48 48 0 0 0 208 120 C208 86 160 26 160 26 Z"
-    fill="url(#dropBody)"
-    opacity="0.95"
-  />
-                  <path
-    d="M142 102 C136 112 136 126 144 136"
-    fill="none"
-    stroke="#ffffff"
-    strokeOpacity="0.45"
-    strokeWidth="3"
-    strokeLinecap="round"
-  />
-                </g>
-              </svg>
+              {(() => {
+                const heroSvgFallback = (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 320 260"
+                    className="absolute inset-0 w-full h-full opacity-95 pointer-events-none transition-transform duration-500 ease-out group-hover:scale-105"
+                    preserveAspectRatio="xMidYMid slice"
+                  >
+                    <defs>
+                      <radialGradient id="storyGlow" cx="55%" cy="35%" r="55%">
+                        <stop offset="0%" stopColor="#e60000" stopOpacity="0.48" />
+                        <stop offset="100%" stopColor="#06080c" stopOpacity="0" />
+                      </radialGradient>
+                      <linearGradient id="dropBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#ff4d4d" />
+                        <stop offset="55%" stopColor="#cc0000" />
+                        <stop offset="100%" stopColor="#4d0000" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="320" height="260" fill="url(#storyGlow)" />
+                    <g stroke="#2a161b" strokeWidth="1" opacity="0.6">
+                      <line x1="0" y1="65" x2="320" y2="65" />
+                      <line x1="0" y1="130" x2="320" y2="130" />
+                      <line x1="80" y1="0" x2="80" y2="260" />
+                      <line x1="160" y1="0" x2="160" y2="260" />
+                      <line x1="240" y1="0" x2="240" y2="260" />
+                    </g>
+                    <path
+                      d="M0 132 L78 132 L92 104 L108 156 L124 88 L140 144 L154 132 L320 132"
+                      fill="none"
+                      stroke="#ff4d4d"
+                      strokeWidth="2.5"
+                      className="animate-ecg"
+                    />
+                    <g className="animate-float-drop">
+                      <path
+                        d="M160 26 C160 26 112 86 112 120 A48 48 0 0 0 208 120 C208 86 160 26 160 26 Z"
+                        fill="url(#dropBody)"
+                        opacity="0.95"
+                      />
+                      <path
+                        d="M142 102 C136 112 136 126 144 136"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeOpacity="0.45"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  </svg>
+                );
 
-              <div className="relative z-10 bg-[#06080c]/85 border border-[#2a1f24] rounded-xl p-4 text-center backdrop-blur-sm">
+                return (
+                  <Suspense fallback={heroSvgFallback}>
+                    <HeroBloodDropCanvas fallback={heroSvgFallback} />
+                  </Suspense>
+                );
+              })()}
+
+              <div className="pointer-events-none relative z-10 mb-auto flex justify-end">
+                <span className="text-[10px] font-mono-tabular font-semibold tracking-wide text-[#ff9a9a] bg-[#06080c]/88 border border-[#2a1f24] px-2 py-0.5 rounded-md">
+                  3D · Tap to Pulse
+                </span>
+              </div>
+
+              <div className="relative z-10 bg-[#06080c]/92 border border-[#2a1f24] rounded-xl p-4 text-center shadow-xl">
                 <p className="text-base font-extrabold text-white leading-snug mb-3">
                   Small Act. Big Impact.
                 </p>
                 <motion.button
-    type="button"
-    whileHover={{ scale: 1.03 }}
-    whileTap={{ scale: 0.96 }}
-    onClick={onRegisterDonor}
-    className="btn-sheen btn-3d-red w-full py-2.5 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-150 cursor-pointer"
-  >
+                  type="button"
+                  whileTap={{ scale: 0.985 }}
+                  onClick={onRegisterDonor}
+                  className="btn-sheen btn-3d-red w-full py-2.5 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-150 cursor-pointer"
+                >
                   <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   Join as Donor
                 </motion.button>
@@ -433,8 +452,7 @@ function HomeDashboard({
             {camps.map((camp, idx) => <motion.button
     key={camp.id}
     type="button"
-    whileHover={{ scale: 1.07 }}
-    whileTap={{ scale: 0.96 }}
+    whileTap={{ scale: 0.985 }}
     onClick={() => onSelectCamp(camp)}
     style={{ top: camp.coordinates.top, left: camp.coordinates.left }}
     className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-[#06080c] hover:bg-[#e60000] border border-[#2a3345] hover:border-[#e60000] px-2.5 py-1 rounded-md text-[11px] font-semibold text-white whitespace-nowrap transition-colors duration-150 cursor-pointer shadow-md"
@@ -596,6 +614,17 @@ function HomeDashboard({
     requests={requests}
     camps={camps}
     onSelectCity={onSelectCity}
+  />
+
+      {
+    /* Live Google Maps Hospital & Blood Bank Locator */
+  }
+      <HospitalLocatorModule
+    compactIntro
+    onRequestAtHospital={onRequestAtHospital}
+    onBookDonationSlot={() => onOpenPortalTab ? onOpenPortalTab("appointments") : onNavigate("portal")}
+    onEmergencySOS={onEmergencySOS}
+    apiKeyAvailable={apiKeyAvailable}
   />
 
       {

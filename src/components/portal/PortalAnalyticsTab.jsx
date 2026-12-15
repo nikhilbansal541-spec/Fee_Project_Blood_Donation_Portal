@@ -1,8 +1,12 @@
-import { useMemo, useState } from "react";
-import { BarChart3, Download, TrendingUp } from "lucide-react";
-import { BLOOD_GROUPS } from "../../data/initialData";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { BarChart3, Box, Download, TrendingUp } from "lucide-react";
 import { MONTHLY_TRENDS_DATA } from "../../data/managementData";
 import { exportRowsToCsv } from "../../utils/security";
+import { AnimatedCounter } from "../AnimatedCounter";
+
+const BloodStock3DVisualizer = lazy(() =>
+  import("../three/BloodStock3DVisualizer").then((m) => ({ default: m.BloodStock3DVisualizer }))
+);
 function PortalAnalyticsTab({
   donors,
   requests,
@@ -15,6 +19,8 @@ function PortalAnalyticsTab({
 }) {
   const [cityScope, setCityScope] = useState("all");
   const [monthRange, setMonthRange] = useState("6m");
+  const [inspectedGroup, setInspectedGroup] = useState("O+");
+  const [show3DStage, setShow3DStage] = useState(true);
   const todayIso = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
   const scopedDonors = useMemo(
     () => cityScope === "all" ? donors : donors.filter((d) => d.city === cityScope),
@@ -40,7 +46,8 @@ function PortalAnalyticsTab({
   const visibleMonths = monthRange === "3m" ? MONTHLY_TRENDS_DATA.slice(-3) : MONTHLY_TRENDS_DATA;
   const maxTrendVal = Math.max(1, ...visibleMonths.map((m) => Math.max(m.donations, m.requests)));
   const groupDistribution = useMemo(() => {
-    return BLOOD_GROUPS.map((bg) => ({
+    const orderedGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+    return orderedGroups.map((bg) => ({
       group: bg,
       donors: scopedDonors.filter((d) => d.bloodGroup === bg).length,
       units: batches.filter((b) => b.bloodGroup === bg && b.verified && b.status === "available" && b.expiryDate >= todayIso).reduce((sum, b) => sum + b.units, 0)
@@ -101,31 +108,88 @@ function PortalAnalyticsTab({
         </button>
       </div>
 
-      {
-    /* Live System KPIs */
-  }
+      {/* Live System KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-    { label: "Total Users", value: usersCount },
-    { label: "Registered Donors", value: scopedDonors.length },
-    { label: "Verified Donors", value: verifiedDonorsCount },
-    { label: "Active Requests", value: activeRequestsCount },
-    { label: "Completed Requests", value: completedRequestsCount },
-    { label: "Verified Donations", value: records.length },
-    { label: "Safe Blood Units", value: safeAvailableUnits },
-    { label: "Pending Reviews", value: pendingVerifications }
-  ].map((kpi) => <div
-    key={kpi.label}
-    className="bg-[#12161f] border border-[#1e2533] rounded-xl p-4"
-  >
+          { label: "Total Users", value: usersCount },
+          { label: "Registered Donors", value: scopedDonors.length },
+          { label: "Verified Donors", value: verifiedDonorsCount },
+          { label: "Active Requests", value: activeRequestsCount },
+          { label: "Completed Requests", value: completedRequestsCount },
+          { label: "Verified Donations", value: records.length },
+          { label: "Safe Blood Units", value: safeAvailableUnits },
+          { label: "Pending Reviews", value: pendingVerifications }
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className="bg-[#12161f] border border-[#1e2533] hover:border-[#e60000]/45 rounded-xl p-4 surface-3d card-glow"
+          >
             <p className="text-[11px] font-semibold text-[#8b95a5] mb-1">{kpi.label}</p>
-            <p className="text-2xl font-extrabold text-white font-mono-tabular">{kpi.value}</p>
-          </div>)}
+            <p className="text-2xl font-extrabold text-white font-mono-tabular">
+              <AnimatedCounter target={kpi.value} suffix="" durationMs={750} />
+            </p>
+          </div>
+        ))}
       </div>
 
-      {
-    /* Interactive Trend & Distribution Charts */
-  }
+      {/* Interactive 3D Blood Network Telemetry Stage */}
+      <div className="bg-[#12161f] border border-[#1e2533] rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+              <Box className="w-4 h-4 text-[#ff5252]" aria-hidden="true" />
+              3D Blood Network Telemetry Stage
+            </h3>
+            <p className="text-[11px] text-[#8b95a5] mt-0.5">
+              Hover or click any 3D blood group column to inspect donor readiness vs. safe verified stock.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {(() => {
+              const active = groupDistribution.find((g) => g.group === inspectedGroup) || groupDistribution[0];
+              const pct = scopedDonors.length > 0 && active ? Math.round((active.donors / scopedDonors.length) * 100) : 0;
+              return active ? (
+                <span className="px-2.5 py-1 rounded-lg bg-[#06080c] border border-[#1e2533] text-[11px] font-mono-tabular text-[#d1d5db]">
+                  <strong className="text-[#ff5252]">{active.group}</strong> · {active.donors} donors ({pct}%) · {active.units} safe units
+                </span>
+              ) : null;
+            })()}
+            <button
+              type="button"
+              onClick={() => setShow3DStage((prev) => !prev)}
+              className="px-3 py-1.5 rounded-lg bg-[#06080c] hover:bg-[#181d29] border border-[#1e2533] text-xs font-bold text-white cursor-pointer"
+            >
+              {show3DStage ? "Hide 3D" : "Show 3D"}
+            </button>
+          </div>
+        </div>
+
+        {show3DStage && (
+          <Suspense
+            fallback={
+              <div className="h-[260px] rounded-xl bg-[#090c12] border border-[#1e2533] flex items-center justify-center text-xs text-[#8b95a5]">
+                Loading 3D telemetry stage...
+              </div>
+            }
+          >
+            <BloodStock3DVisualizer
+              items={groupDistribution.map((g) => ({
+                label: g.group,
+                primaryVal: g.donors,
+                secondaryVal: g.units
+              }))}
+              primaryLabel="Donors"
+              secondaryLabel="Safe Units"
+              selectedLabel={inspectedGroup}
+              onSelectLabel={setInspectedGroup}
+              heightClass="h-[260px]"
+            />
+          </Suspense>
+        )}
+      </div>
+
+      {/* Interactive Trend & Distribution Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-[#12161f] border border-[#1e2533] rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">

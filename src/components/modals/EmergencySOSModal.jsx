@@ -1,10 +1,11 @@
 import { motion } from "motion/react";
-import { Droplet, Phone, Siren, X } from "lucide-react";
+import { Droplet, MapPin, Phone, Siren, X } from "lucide-react";
 import { ModalShell } from "./ModalShell";
 function EmergencySOSModal({
   isOpen,
   onClose,
-  onRequestBlood
+  onRequestBlood,
+  onOpenEmergencyLocator
 }) {
   return <ModalShell
     isOpen={isOpen}
@@ -32,8 +33,7 @@ function EmergencySOSModal({
       </p>
 
       <motion.a
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     href="tel:+919876543210"
     className="btn-sheen w-full h-13 rounded-xl bg-[#e60000] hover:bg-[#c40000] text-white text-base font-extrabold inline-flex items-center justify-center gap-2.5 mb-4 transition-colors shadow-[0_8px_28px_rgba(230,0,0,0.4)]"
   >
@@ -52,19 +52,33 @@ function EmergencySOSModal({
         </div>
       </div>
 
-      <motion.button
+      <div className="space-y-2.5">
+        <motion.button
     type="button"
-    whileHover={{ scale: 1.015 }}
-    whileTap={{ scale: 0.97 }}
+    whileTap={{ scale: 0.985 }}
     onClick={() => {
       onClose();
       onRequestBlood();
     }}
     className="w-full h-11 rounded-lg bg-[#181d29] hover:bg-[#22293a] border border-[#252e40] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
   >
-        <Droplet className="w-4 h-4 text-[#e60000]" aria-hidden="true" />
-        Broadcast Digital Blood Request
-      </motion.button>
+          <Droplet className="w-4 h-4 text-[#e60000]" aria-hidden="true" />
+          Broadcast Digital Blood Request
+        </motion.button>
+
+        {onOpenEmergencyLocator && <motion.button
+    type="button"
+    whileTap={{ scale: 0.985 }}
+    onClick={() => {
+      onClose();
+      onOpenEmergencyLocator();
+    }}
+    className="w-full h-11 rounded-lg bg-[#090c12] hover:bg-[#181d29] border border-[#1e2533] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+  >
+            <MapPin className="w-4 h-4 text-[#ff5252]" aria-hidden="true" />
+            Find Nearest Emergency Hospitals (Map)
+          </motion.button>}
+      </div>
     </ModalShell>;
 }
 export {

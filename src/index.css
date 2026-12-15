@@ -270,10 +270,11 @@ body {
   animation: sheenSweep 0.7s ease forwards;
 }
 
-/* Mouse-tracking Spotlight Card */
+/* Mouse-tracking Spotlight Card with 3D Depth */
 .spotlight-card {
   position: relative;
   overflow: hidden;
+  transform-style: preserve-3d;
 }
 
 .spotlight-card::before {
@@ -282,7 +283,8 @@ body {
   inset: 0;
   background: radial-gradient(
     360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(230, 0, 0, 0.14),
+    rgba(230, 0, 0, 0.16),
+    rgba(255, 255, 255, 0.04) 30%,
     transparent 65%
   );
   opacity: 0;
@@ -294,16 +296,61 @@ body {
   opacity: 1;
 }
 
+.surface-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 16px 36px -14px rgba(0, 0, 0, 0.72);
+}
+
+.hero-3d-frame {
+  transform: perspective(1200px) rotateY(-2.5deg) rotateX(1.2deg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    -18px 26px 60px -12px rgba(0, 0, 0, 0.8),
+    0 0 40px -16px rgba(230, 0, 0, 0.25);
+  transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 350ms ease,
+    border-color 250ms ease;
+}
+
+.hero-3d-frame:hover {
+  transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translate3d(0, -4px, 0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 28px 68px -14px rgba(230, 0, 0, 0.28),
+    0 20px 50px -12px rgba(0, 0, 0, 0.85);
+}
+
+.btn-3d-red {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(90, 0, 0, 0.65),
+    0 10px 24px -6px rgba(230, 0, 0, 0.52);
+}
+
+.btn-3d-red:active {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.35),
+    0 4px 12px -4px rgba(230, 0, 0, 0.4);
+}
+
 .card-glow {
-  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 250ms ease,
     box-shadow 250ms ease,
     background-color 250ms ease;
 }
 
 .card-glow:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 40px -12px rgba(230, 0, 0, 0.34);
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, -4px, 0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 22px 44px -14px rgba(230, 0, 0, 0.36),
+    0 16px 32px -12px rgba(0, 0, 0, 0.78);
 }
 
 /* Scroll-Triggered Fade-Up (Intersection Observer) */
@@ -338,7 +385,9 @@ main a:hover {
 
 main article:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 32px -12px rgba(230, 0, 0, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 36px -12px rgba(230, 0, 0, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -362,6 +411,8 @@ main article:hover {
     transform: none;
     transition: none;
   }
+  .hero-3d-frame,
+  .hero-3d-frame:hover,
   main button:not([disabled]):hover,
   main a:hover,
   main article:hover,
@@ -370,12 +421,13 @@ main article:hover {
   }
 }
 
-/* Subtle dark atmospheric dot-grid backdrop */
+/* Subtle dark atmospheric dot-grid backdrop with radial spatial depth */
 .bg-grid-backdrop {
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(230, 0, 0, 0.12), transparent 55%),
-    radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
-  background-size: 100% 100%, 26px 26px;
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(230, 0, 0, 0.14), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 85% 30%, rgba(56, 189, 248, 0.04), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
 }
 
 /* Holographic specular glare layer for 3D Donor Pass & Certificates */

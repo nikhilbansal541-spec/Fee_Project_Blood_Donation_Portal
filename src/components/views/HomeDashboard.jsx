@@ -197,7 +197,7 @@ function HomeDashboard({
     whileHover={{ scale: 1.03, y: -2 }}
     whileTap={{ scale: 0.96 }}
     onClick={onRequestBlood}
-    className="btn-sheen crimson-glow-soft px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer shadow-[0_8px_24px_rgba(230,0,0,0.35)]"
+    className="btn-sheen btn-3d-red crimson-glow-soft px-6 py-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
   >
               <HeartHandshake className="w-4 h-4 animate-heartbeat" aria-hidden="true" />
               Request Blood
@@ -257,7 +257,7 @@ function HomeDashboard({
     initial={{ opacity: 0, x: 24, scale: 0.98 }}
     animate={{ opacity: 1, x: 0, scale: 1 }}
     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-    className="h-full bg-[#12161f] border border-[#1e2533] hover:border-[#e60000]/45 rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 items-stretch shadow-[0_24px_60px_rgba(0,0,0,0.5)] transition-colors"
+    className="hero-3d-frame h-full bg-[#12161f] border border-[#252e40] hover:border-[#e60000]/55 rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 items-stretch transition-colors"
   >
             <div className="bg-[#090c12] p-5 sm:p-6 flex flex-col justify-between gap-4 border-b sm:border-b-0 sm:border-r border-[#1e2533]">
               {STORY_STEPS.map((step, index) => <motion.div
@@ -337,7 +337,7 @@ function HomeDashboard({
     whileHover={{ scale: 1.03 }}
     whileTap={{ scale: 0.96 }}
     onClick={onRegisterDonor}
-    className="btn-sheen w-full py-2.5 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-150 cursor-pointer"
+    className="btn-sheen btn-3d-red w-full py-2.5 px-4 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-150 cursor-pointer"
   >
                   <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   Join as Donor

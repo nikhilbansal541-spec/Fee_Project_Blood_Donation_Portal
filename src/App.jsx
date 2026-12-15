@@ -941,7 +941,7 @@ function App() {
     animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={{ opacity: 0, y: 16, scale: 0.95 }}
     transition={{ type: "spring", stiffness: 360, damping: 26 }}
-    className="fixed bottom-6 right-6 z-50 max-w-md"
+    className="fixed bottom-20 right-4 left-4 md:left-auto md:bottom-6 md:right-6 z-50 md:max-w-md"
   >
               <div
     className={`px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-xs sm:text-sm font-semibold bg-[#12161f] ${toast.type === "alert" ? "text-red-400 border-red-600/70" : toast.type === "info" ? "text-blue-400 border-blue-600/70" : "text-emerald-400 border-emerald-600/70"}`}
@@ -1080,7 +1080,7 @@ function App() {
         {
     /* Footer */
   }
-        <footer className="relative z-10 w-full border-t border-[#1e2533] bg-[#05070a] py-6 md:pb-24 text-xs text-[#8b95a5] print:hidden">
+        <footer className="relative z-10 w-full border-t border-[#1e2533] bg-[#05070a] py-6 pb-24 md:pb-6 text-xs text-[#8b95a5] print:hidden">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <Droplet className="w-4 h-4 text-[#e60000] fill-[#e60000]" aria-hidden="true" />

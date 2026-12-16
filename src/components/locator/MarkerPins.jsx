@@ -390,8 +390,8 @@ export function RoutePolylineLayer({ routeInfo, enabled }) {
         positions={routeInfo.coordinates}
         pathOptions={{
           color: "#ffffff",
-          weight: 8,
-          opacity: 0.7
+          weight: 9,
+          opacity: 0.88
         }}
       />
       <Polyline
@@ -399,7 +399,7 @@ export function RoutePolylineLayer({ routeInfo, enabled }) {
         pathOptions={{
           color: "#e60000",
           weight: 5,
-          opacity: 0.95
+          opacity: 0.96
         }}
       />
     </>

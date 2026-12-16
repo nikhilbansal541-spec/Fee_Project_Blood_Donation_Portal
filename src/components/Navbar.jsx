@@ -89,40 +89,56 @@ function Navbar({
     /* Zone 3: Theme Toggle + Single primary action */
   }
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={nextThemeLabel}
-            aria-pressed={theme === "dark"}
-            title={nextThemeLabel}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] hover:border-[#e60000]/60 text-[var(--text-main)] transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000]"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {isLight ? (
-                <motion.span
-                  key="sun-icon"
-                  initial={{ opacity: 0, scale: 0.8, y: 2 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, y: -2 }}
-                  transition={{ duration: 0.16, ease: "easeOut" }}
-                  className="inline-flex items-center justify-center"
-                >
-                  <Sun className="w-[18px] h-[18px] text-[#e60000]" aria-hidden="true" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="moon-icon"
-                  initial={{ opacity: 0, scale: 0.8, y: 2 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, y: -2 }}
-                  transition={{ duration: 0.16, ease: "easeOut" }}
-                  className="inline-flex items-center justify-center"
-                >
-                  <Moon className="w-[18px] h-[18px] text-[#F5F5F5]" aria-hidden="true" />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
+          <div className="relative group/theme">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={nextThemeLabel}
+              aria-pressed={theme === "dark"}
+              aria-describedby="navbar-theme-tooltip"
+              title={nextThemeLabel}
+              className="relative inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] hover:border-[#e60000]/65 hover:shadow-[0_0_16px_rgba(230,0,0,0.22)] text-[var(--text-main)] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60000] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {isLight ? (
+                  <motion.span
+                    key="sun-icon"
+                    initial={{ opacity: 0, scale: 0.78, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.78, y: -4 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <Sun
+                      className="w-[18px] h-[18px] text-[#e60000] drop-shadow-[0_0_6px_rgba(230,0,0,0.28)]"
+                      aria-hidden="true"
+                    />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="moon-icon"
+                    initial={{ opacity: 0, scale: 0.78, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.78, y: -4 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <Moon
+                      className="w-[18px] h-[18px] text-[#F5F5F5] drop-shadow-[0_0_6px_rgba(255,255,255,0.22)]"
+                      aria-hidden="true"
+                    />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+            <span
+              id="navbar-theme-tooltip"
+              role="tooltip"
+              className="pointer-events-none hidden md:block absolute right-0 top-full mt-2 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] text-[11px] font-semibold text-[var(--text-main)] whitespace-nowrap shadow-lg opacity-0 translate-y-1 group-hover/theme:opacity-100 group-hover/theme:translate-y-0 group-focus-within/theme:opacity-100 group-focus-within/theme:translate-y-0 transition-all duration-150 z-50"
+            >
+              {nextThemeLabel}
+            </span>
+          </div>
 
           {user ? <div className="hidden md:flex items-center gap-3">
               <button

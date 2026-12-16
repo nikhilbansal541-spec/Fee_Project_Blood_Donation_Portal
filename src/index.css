@@ -71,7 +71,43 @@ body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 220ms ease, color 220ms ease;
+  transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
+}
+
+/* Synchronized lightweight theme switch transition (scoped away from WebGL canvas & Leaflet tiles/markers) */
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning nav,
+html.theme-transitioning footer,
+html.theme-transitioning main,
+html.theme-transitioning section,
+html.theme-transitioning aside,
+html.theme-transitioning article,
+html.theme-transitioning div:not(.leaflet-pane):not(.leaflet-map-pane):not(.leaflet-tile-pane),
+html.theme-transitioning button,
+html.theme-transitioning a,
+html.theme-transitioning input,
+html.theme-transitioning select,
+html.theme-transitioning textarea,
+html.theme-transitioning label,
+html.theme-transitioning p,
+html.theme-transitioning h1,
+html.theme-transitioning h2,
+html.theme-transitioning h3,
+html.theme-transitioning h4,
+html.theme-transitioning span,
+html.theme-transitioning svg {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 260ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  html.theme-transitioning * {
+    transition-duration: 0ms !important;
+  }
 }
 
 .font-mono-tabular {
@@ -779,6 +815,47 @@ textarea:focus {
 .bloodcare-leaflet-popup a.leaflet-popup-close-button:hover {
   color: var(--text-main) !important;
   box-shadow: none !important;
+}
+
+/* Subtle glare softening on OSM tiles in Dark Mode without altering provider or legibility */
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: brightness(0.88) contrast(1.06) saturate(0.92);
+  transition: filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] .leaflet-tile-pane {
+  filter: none;
+  transition: filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Theme-aware Leaflet marker & location hover tooltips */
+.leaflet-tooltip {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+  padding: 4px 9px !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22) !important;
+}
+
+[data-theme="dark"] .leaflet-tooltip {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65) !important;
+}
+
+.leaflet-tooltip-top::before {
+  border-top-color: var(--border-strong) !important;
+}
+
+.leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--border-strong) !important;
+}
+
+.leaflet-tooltip-left::before {
+  border-left-color: var(--border-strong) !important;
+}
+
+.leaflet-tooltip-right::before {
+  border-right-color: var(--border-strong) !important;
 }
 
 .bloodcare-div-icon {

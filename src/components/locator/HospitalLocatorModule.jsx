@@ -633,7 +633,7 @@ export function HospitalLocatorModule({
                   setRadiusKm(Number(e.target.value));
                 }}
                 aria-label="Search radius in kilometers"
-                className="bg-transparent text-white font-mono-tabular font-bold outline-none cursor-pointer"
+                className="bg-transparent text-[var(--text-main)] font-mono-tabular font-bold outline-none cursor-pointer"
               >
                 {RADIUS_OPTIONS.map((km) => (
                   <option key={km} value={km}>
@@ -766,7 +766,7 @@ export function HospitalLocatorModule({
               <button
                 type="button"
                 onClick={handleRequestLocation}
-                className="text-white font-bold underline cursor-pointer"
+                className="text-[var(--text-main)] font-bold underline cursor-pointer"
               >
                 Try Location Again
               </button>
@@ -864,7 +864,7 @@ export function HospitalLocatorModule({
 
               {/* Floating In-Map Route Preview HUD */}
               {routeEnabled && selectedPlace && (
-                <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-[450] rounded-xl bg-[#090c12]/95 border border-[#252e40] p-3 shadow-2xl backdrop-blur-md">
+                <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-[450] rounded-xl bg-[var(--bg-card)]/95 border border-[var(--border-strong)] p-3 shadow-2xl backdrop-blur-md">
                   {routeLoading ? (
                     <div className="flex items-center gap-2 text-xs text-[#d1d5db]">
                       <Loader2 className="w-4 h-4 animate-spin text-[#ff5252]" />
@@ -1222,7 +1222,7 @@ export function HospitalLocatorModule({
                                 href={attr.providerURI}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="underline hover:text-[#9ca3af]"
+                                className="underline hover:text-[var(--text-main)]"
                               >
                                 {attr.provider}
                               </a>

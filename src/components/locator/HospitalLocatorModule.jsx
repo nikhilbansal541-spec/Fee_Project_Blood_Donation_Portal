@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Map as GoogleMap, InfoWindow } from "@vis.gl/react-google-maps";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   AlertTriangle,
+  Bike,
   Building2,
-  Bus,
   Car,
   ChevronDown,
   ChevronUp,
@@ -28,24 +35,24 @@ import {
   ShieldAlert,
   Siren,
   SplitSquareHorizontal,
-  Star,
   X
 } from "lucide-react";
 import { useAutocompletePlaces } from "../../hooks/useAutocompletePlaces";
 import { useHospitalPlaces } from "../../hooks/useHospitalPlaces";
+import { useRoutePreview } from "../../hooks/useRoutePreview";
 import {
-  buildGoogleMapsDirectionsUrl,
+  buildOsmDirectionsUrl,
   formatDistanceKm,
   formatDurationMillis,
   haversineDistanceKm
-} from "../../utils/mapsQuota";
-import {
-  AdvancedMarkerWithRef,
-  CATEGORY_META,
-  MapCameraController,
-  RoutePreviewController,
-  UserLocationMarker
-} from "./MarkerPins";
+} from "../../utils/osmLocator";
+import { CATEGORY_META } from "./MarkerPins";
+
+const LeafletMapCanvas = lazy(() =>
+  import("./LeafletMapCanvas").then((mod) => ({
+    default: mod.LeafletMapCanvas
+  }))
+);
 
 const CITY_PRESETS = [
   { label: "Chandigarh", lat: 30.7333, lng: 76.7794 },
@@ -69,7 +76,7 @@ const RADIUS_OPTIONS = [2, 5, 10, 25, 50];
 const TRAVEL_MODES = [
   { id: "DRIVING", label: "Drive", icon: Car },
   { id: "WALKING", label: "Walk", icon: Footprints },
-  { id: "TRANSIT", label: "Transit", icon: Bus }
+  { id: "CYCLING", label: "Cycle", icon: Bike }
 ];
 
 export function HospitalLocatorModule({
@@ -77,13 +84,13 @@ export function HospitalLocatorModule({
   onRequestAtHospital,
   onBookDonationSlot,
   onEmergencySOS,
-  apiKeyAvailable = true,
   compactIntro = false
 }) {
   const [searchCenter, setSearchCenter] = useState({
     lat: CITY_PRESETS[0].lat,
     lng: CITY_PRESETS[0].lng
   });
+  const [searchBounds, setSearchBounds] = useState(null);
   const [activeCityLabel, setActiveCityLabel] = useState(CITY_PRESETS[0].label);
   const [userLocation, setUserLocation] = useState(null);
   const [geoStatus, setGeoStatus] = useState("idle"); // idle | requesting | granted | denied | error
@@ -107,20 +114,16 @@ export function HospitalLocatorModule({
     zoom: 12,
     nonce: 1
   });
-  const [pannedCenter, setPannedCenter] = useState(null);
+  const [fitResultsNonce, setFitResultsNonce] = useState(0);
+  const [pannedViewport, setPannedViewport] = useState(null);
 
   // Navigation & Route Preview state
   const [travelMode, setTravelMode] = useState("DRIVING");
   const [originMode, setOriginMode] = useState("auto"); // auto (gps if available, else center) | gps | center
   const [routeEnabled, setRouteEnabled] = useState(false);
-  const [routeState, setRouteState] = useState({
-    routeInfo: null,
-    isLoading: false,
-    error: null
-  });
-  const routeRetryRef = useRef(null);
-  const markerInstancesRef = useRef({});
   const searchBoxRef = useRef(null);
+  const hasAutoRequestedGeoRef = useRef(false);
+  const pendingFitRef = useRef(true);
 
   useEffect(() => {
     setCategoryFilter(initialCategory || "all");
@@ -164,12 +167,26 @@ export function HospitalLocatorModule({
     retry: retryPlaces
   } = useHospitalPlaces({
     searchCenter,
+    searchBounds,
     userLocation,
     radiusKm,
     categoryFilter,
     searchQuery: submittedQuery,
     openNowOnly
   });
+
+  useEffect(() => {
+    if (
+      pendingFitRef.current &&
+      !placesLoading &&
+      !placesError &&
+      places.length > 1 &&
+      !selectedPlace
+    ) {
+      pendingFitRef.current = false;
+      setFitResultsNonce((n) => n + 1);
+    }
+  }, [placesLoading, placesError, places.length, selectedPlace]);
 
   // Separate Places query strictly for Nearby Blood Banks / Donation Centers section when user is browsing general Hospitals
   const nearbyBloodBanks = useMemo(
@@ -183,15 +200,7 @@ export function HospitalLocatorModule({
     [places]
   );
 
-  const registerMarker = useCallback((id, marker) => {
-    if (marker) {
-      markerInstancesRef.current[id] = marker;
-    } else {
-      delete markerInstancesRef.current[id];
-    }
-  }, []);
-
-  // Request user geolocation ONLY upon explicit user action
+  // Request user geolocation via Browser Geolocation API
   const handleRequestLocation = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setGeoStatus("error");
@@ -210,12 +219,14 @@ export function HospitalLocatorModule({
         };
         setUserLocation(coords);
         setSearchCenter(coords);
+        setSearchBounds(null);
         setActiveCityLabel("Near You");
         setSubmittedQuery("");
-        setPannedCenter(null);
+        setPannedViewport(null);
         setOriginMode("gps");
         setGeoStatus("granted");
         setGeoMessage("Location active. Showing nearest facilities first.");
+        pendingFitRef.current = true;
         bumpCamera({ center: coords, zoom: 13 });
       },
       (err) => {
@@ -240,16 +251,25 @@ export function HospitalLocatorModule({
     );
   }, [bumpCamera]);
 
+  // Automatically request user location once when locator opens
+  useEffect(() => {
+    if (hasAutoRequestedGeoRef.current) return;
+    hasAutoRequestedGeoRef.current = true;
+    handleRequestLocation();
+  }, [handleRequestLocation]);
+
   const handleSelectCityPreset = useCallback(
     (preset) => {
       const coords = { lat: preset.lat, lng: preset.lng };
       setSearchCenter(coords);
+      setSearchBounds(null);
       setActiveCityLabel(preset.label);
       setSubmittedQuery("");
       setSearchInput("");
       setSelectedPlace(null);
       setRouteEnabled(false);
-      setPannedCenter(null);
+      setPannedViewport(null);
+      pendingFitRef.current = true;
       bumpCamera({ center: coords, zoom: 12 });
     },
     [bumpCamera]
@@ -259,8 +279,7 @@ export function HospitalLocatorModule({
     async (place) => {
       setSelectedPlace(place);
       setHoursExpanded(false);
-      setRouteEnabled(false);
-      setRouteState({ routeInfo: null, isLoading: false, error: null });
+      setRouteEnabled(true);
 
       if (place.position) {
         bumpCamera({ center: place.position, zoom: 14 });
@@ -279,52 +298,34 @@ export function HospitalLocatorModule({
   );
 
   const handleSelectSuggestion = useCallback(
-    async (suggestion) => {
-      const prediction = suggestion?.placePrediction;
-      if (!prediction) return;
-
-      const label = prediction.text?.toString?.() || "";
+    (suggestion) => {
+      if (!suggestion) return;
+      const label = suggestion.fullText || suggestion.mainText || "";
       setSearchInput(label);
       setAutocompleteOpen(false);
       setSelectedPlace(null);
       setRouteEnabled(false);
+      setSearchBounds(null);
+      resetSession();
 
-      try {
-        const placeObj = prediction.toPlace();
-        await placeObj.fetchFields({
-          fields: ["id", "displayName", "formattedAddress", "location", "viewport", "types"]
-        });
-        resetSession();
+      if (typeof suggestion.lat === "number" && typeof suggestion.lng === "number") {
+        const coords = { lat: suggestion.lat, lng: suggestion.lng };
+        setSearchCenter(coords);
+        setActiveCityLabel(suggestion.mainText || label || "Searched Area");
+        setPannedViewport(null);
 
-        const loc = placeObj.location;
-        const lat = typeof loc?.lat === "function" ? loc.lat() : loc?.lat;
-        const lng = typeof loc?.lng === "function" ? loc.lng() : loc?.lng;
-
-        if (typeof lat === "number" && typeof lng === "number") {
-          const coords = { lat, lng };
-          setSearchCenter(coords);
-          setActiveCityLabel(placeObj.displayName || label || "Searched Area");
-          setPannedCenter(null);
-
-          const isMedicalPlace = (placeObj.types || []).some((t) =>
-            ["hospital", "doctor", "health", "pharmacy", "medical_lab"].includes(t)
-          );
-          if (isMedicalPlace && placeObj.displayName) {
-            setSubmittedQuery(placeObj.displayName);
-          } else {
-            setSubmittedQuery("");
-          }
-
-          if (placeObj.viewport) {
-            bumpCamera({ bounds: placeObj.viewport });
-          } else {
-            bumpCamera({ center: coords, zoom: 13 });
-          }
+        if (suggestion.isMedicalFacility && suggestion.mainText) {
+          setSubmittedQuery(suggestion.mainText);
         } else {
-          setSubmittedQuery(label);
+          setSubmittedQuery("");
         }
-      } catch {
-        resetSession();
+
+        if (suggestion.bounds) {
+          bumpCamera({ bounds: suggestion.bounds });
+        } else {
+          bumpCamera({ center: coords, zoom: 13 });
+        }
+      } else {
         setSubmittedQuery(label);
       }
     },
@@ -338,6 +339,8 @@ export function HospitalLocatorModule({
       const q = searchInput.trim();
       setSelectedPlace(null);
       setRouteEnabled(false);
+      setSearchBounds(null);
+      pendingFitRef.current = true;
       setSubmittedQuery(q);
     },
     [searchInput]
@@ -350,29 +353,47 @@ export function HospitalLocatorModule({
     resetSession();
   }, [resetSession]);
 
-  const handleIdleCenterChange = useCallback(
-    (newCenter) => {
+  const handleClearSelection = useCallback(() => {
+    setSelectedPlace(null);
+    setRouteEnabled(false);
+  }, []);
+
+  const handleClosePopup = useCallback((closedId) => {
+    setSelectedPlace((curr) => {
+      if (curr && curr.id === closedId) {
+        setRouteEnabled(false);
+        return null;
+      }
+      return curr;
+    });
+  }, []);
+
+  const handleIdleViewportChange = useCallback(
+    (viewport) => {
+      if (!viewport?.center || !viewport?.bounds) return;
       const movedKm = haversineDistanceKm(
         searchCenter.lat,
         searchCenter.lng,
-        newCenter.lat,
-        newCenter.lng
+        viewport.center.lat,
+        viewport.center.lng
       );
-      if (movedKm >= 1.2) {
-        setPannedCenter(newCenter);
+      if (movedKm >= 0.4 || searchBounds) {
+        setPannedViewport(viewport);
       }
     },
-    [searchCenter]
+    [searchCenter, searchBounds]
   );
 
   const handleSearchPannedArea = useCallback(() => {
-    if (!pannedCenter) return;
-    setSearchCenter(pannedCenter);
-    setActiveCityLabel("Map Area");
-    setPannedCenter(null);
+    if (!pannedViewport) return;
+    pendingFitRef.current = false;
+    setSearchCenter(pannedViewport.center);
+    setSearchBounds(pannedViewport.bounds);
+    setActiveCityLabel("Visible Map Area");
+    setPannedViewport(null);
     setSelectedPlace(null);
     setRouteEnabled(false);
-  }, [pannedCenter]);
+  }, [pannedViewport]);
 
   const handleEmergencyShortcut = useCallback(() => {
     setCategoryFilter("emergency");
@@ -380,6 +401,8 @@ export function HospitalLocatorModule({
     setSubmittedQuery("");
     setSelectedPlace(null);
     setRouteEnabled(false);
+    setSearchBounds(null);
+    pendingFitRef.current = true;
     if (!userLocation) {
       handleRequestLocation();
     } else {
@@ -395,23 +418,29 @@ export function HospitalLocatorModule({
     setRouteEnabled(false);
   }, []);
 
-  const handleRouteStateChange = useCallback((nextState) => {
-    setRouteState(nextState);
-  }, []);
-
   const routeOrigin = useMemo(() => {
     if (originMode === "gps" && userLocation) return userLocation;
     if (originMode === "center") return searchCenter;
     return userLocation || searchCenter;
   }, [originMode, userLocation, searchCenter]);
 
+  const {
+    routeInfo,
+    isLoading: routeLoading,
+    error: routeError,
+    retry: retryRoute
+  } = useRoutePreview({
+    origin: routeOrigin,
+    destination: selectedPlace?.position || null,
+    travelMode,
+    enabled: Boolean(routeEnabled && selectedPlace?.position)
+  });
+
   const directionsUrl = useMemo(() => {
     if (!selectedPlace) return "";
-    return buildGoogleMapsDirectionsUrl({
+    return buildOsmDirectionsUrl({
       origin: originMode === "gps" || userLocation ? routeOrigin : undefined,
       destination: selectedPlace.position,
-      destinationPlaceId: selectedPlace.id,
-      destinationName: selectedPlace.displayName,
       travelMode
     });
   }, [selectedPlace, originMode, userLocation, routeOrigin, travelMode]);
@@ -419,39 +448,16 @@ export function HospitalLocatorModule({
   const showMap = viewMode === "split" || viewMode === "map";
   const showList = viewMode === "split" || viewMode === "list";
 
-  const selectedMarkerInstance = selectedPlace?.id
-    ? markerInstancesRef.current[selectedPlace.id] || null
-    : null;
-
-  if (!apiKeyAvailable) {
-    return (
-      <section
-        aria-label="Hospital and Blood Bank Locator"
-        className="bg-[#12161f] border border-[#1e2533] rounded-2xl p-6 sm:p-8 text-center space-y-3"
-      >
-        <div className="w-12 h-12 rounded-xl bg-[#e60000]/15 border border-[#e60000]/40 flex items-center justify-center mx-auto text-[#ff5252]">
-          <MapPin className="w-6 h-6" aria-hidden="true" />
-        </div>
-        <h2 className="text-xl font-extrabold text-white">
-          Hospital &amp; Blood Bank Locator Setup Required
-        </h2>
-        <p className="text-sm text-[#8b95a5] max-w-lg mx-auto">
-          Configure <code className="text-white font-mono-tabular">VITE_GOOGLE_MAPS_API_KEY</code> in your environment to enable the live interactive Google Maps locator, nearby hospital discovery, and directions.
-        </p>
-      </section>
-    );
-  }
-
   return (
     <section
-      aria-label="Interactive Google Maps Hospital and Blood Bank Locator"
+      aria-label="Interactive OpenStreetMap Hospital and Blood Bank Locator"
       className="space-y-5"
     >
       {/* Header Row with Emergency & Nearby Blood Banks Shortcuts */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-wider uppercase text-[#ff5252] mb-1">
-            Live Google Maps Network
+            Live OpenStreetMap Network
           </p>
           <h2
             className={`${
@@ -511,7 +517,7 @@ export function HospitalLocatorModule({
       {/* Search Bar, City Presets & Filters Panel */}
       <div className="bg-[#12161f] border border-[#1e2533] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-          {/* Search Input with Google Places Autocomplete */}
+          {/* Search Input with OpenStreetMap Nominatim Autocomplete */}
           <div ref={searchBoxRef} className="lg:col-span-7 relative">
             <form onSubmit={handleSearchSubmit} className="flex gap-2">
               <div className="relative flex-1">
@@ -586,36 +592,29 @@ export function HospitalLocatorModule({
                     )}
 
                     {!acLoading &&
-                      suggestions.map((suggestion, index) => {
-                        const pred = suggestion.placePrediction;
-                        if (!pred) return null;
-                        const mainText =
-                          pred.mainText?.toString?.() || pred.text?.toString?.() || "";
-                        const secondaryText = pred.secondaryText?.toString?.() || "";
-                        return (
-                          <button
-                            key={pred.placeId || index}
-                            type="button"
-                            onClick={() => handleSelectSuggestion(suggestion)}
-                            className="w-full px-4 py-2.5 text-left hover:bg-[#181d29] border-b last:border-b-0 border-[#1e2533] flex items-start gap-2.5 cursor-pointer transition-colors"
-                          >
-                            <MapPin
-                              className="w-4 h-4 text-[#ff5252] shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-white truncate">
-                                {mainText}
+                      suggestions.map((suggestion, index) => (
+                        <button
+                          key={suggestion.id || index}
+                          type="button"
+                          onClick={() => handleSelectSuggestion(suggestion)}
+                          className="w-full px-4 py-2.5 text-left hover:bg-[#181d29] border-b last:border-b-0 border-[#1e2533] flex items-start gap-2.5 cursor-pointer transition-colors"
+                        >
+                          <MapPin
+                            className="w-4 h-4 text-[#ff5252] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">
+                              {suggestion.mainText}
+                            </p>
+                            {suggestion.secondaryText && (
+                              <p className="text-[11px] text-[#8b95a5] truncate">
+                                {suggestion.secondaryText}
                               </p>
-                              {secondaryText && (
-                                <p className="text-[11px] text-[#8b95a5] truncate">
-                                  {secondaryText}
-                                </p>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
+                            )}
+                          </div>
+                        </button>
+                      ))}
                   </motion.div>
                 )}
             </AnimatePresence>
@@ -628,7 +627,11 @@ export function HospitalLocatorModule({
               <span>Radius</span>
               <select
                 value={radiusKm}
-                onChange={(e) => setRadiusKm(Number(e.target.value))}
+                onChange={(e) => {
+                  setSearchBounds(null);
+                  pendingFitRef.current = true;
+                  setRadiusKm(Number(e.target.value));
+                }}
                 aria-label="Search radius in kilometers"
                 className="bg-transparent text-white font-mono-tabular font-bold outline-none cursor-pointer"
               >
@@ -817,130 +820,42 @@ export function HospitalLocatorModule({
             </div>
 
             {/* Explicit Height Map Container */}
-            <div className="relative w-full h-[420px] sm:h-[480px] lg:h-[580px]">
-              <GoogleMap
-                mapId="DEMO_MAP_ID"
-                colorScheme="DARK"
-                defaultCenter={{ lat: CITY_PRESETS[0].lat, lng: CITY_PRESETS[0].lng }}
-                defaultZoom={12}
-                gestureHandling="greedy"
-                mapTypeControl={true}
-                zoomControl={true}
-                streetViewControl={false}
-                fullscreenControl={true}
-                internalUsageAttributionIds={["gmp_mcp_codeassist_v1_aistudio"]}
-                onClick={() => setSelectedPlace(null)}
-                className="w-full h-full"
+            <div className="relative w-full h-[360px] sm:h-[460px] lg:h-[580px]">
+              <Suspense
+                fallback={
+                  <div className="w-full h-full bg-[#090c12] flex items-center justify-center gap-2 text-xs text-[#8b95a5]">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#ff5252]" />
+                    Loading OpenStreetMap...
+                  </div>
+                }
               >
-                <MapCameraController
+                <LeafletMapCanvas
+                  initialCenter={CITY_PRESETS[0]}
                   cameraTarget={cameraTarget}
-                  onIdleCenterChange={handleIdleCenterChange}
-                />
-
-                <RoutePreviewController
-                  origin={routeOrigin}
-                  destination={selectedPlace?.position || null}
+                  places={places}
+                  fitResultsNonce={fitResultsNonce}
+                  selectedPlace={selectedPlace}
+                  hoveredPlaceId={hoveredPlaceId}
+                  userLocation={userLocation}
                   travelMode={travelMode}
-                  enabled={Boolean(routeEnabled && selectedPlace?.position)}
-                  onRouteStateChange={handleRouteStateChange}
-                  retryHandlerRef={routeRetryRef}
+                  activeCityLabel={activeCityLabel}
+                  routeEnabled={Boolean(routeEnabled && selectedPlace?.position)}
+                  routeInfo={routeInfo}
+                  onSelectPlace={handleSelectPlace}
+                  onHoverPlace={setHoveredPlaceId}
+                  onClearSelection={handleClearSelection}
+                  onClosePopup={handleClosePopup}
+                  onIdleViewportChange={handleIdleViewportChange}
+                  onRequestAtHospital={onRequestAtHospital}
                 />
-
-                {userLocation && <UserLocationMarker position={userLocation} />}
-
-                {places.map((place) => (
-                  <AdvancedMarkerWithRef
-                    key={place.id}
-                    place={place}
-                    isSelected={selectedPlace?.id === place.id}
-                    isHovered={hoveredPlaceId === place.id}
-                    onSelect={handleSelectPlace}
-                    onHover={setHoveredPlaceId}
-                    onRegisterMarker={registerMarker}
-                  />
-                ))}
-
-                {selectedPlace && selectedPlace.position && (
-                  <InfoWindow
-                    anchor={selectedMarkerInstance || undefined}
-                    position={selectedMarkerInstance ? undefined : selectedPlace.position}
-                    pixelOffset={selectedMarkerInstance ? undefined : [0, -34]}
-                    onCloseClick={() => {
-                      setSelectedPlace(null);
-                      setRouteEnabled(false);
-                    }}
-                  >
-                    <div className="bg-[#12161f] text-white rounded-lg p-2.5 min-w-[210px] max-w-[260px] space-y-1.5 border border-[#252e40]">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-extrabold leading-snug text-white">
-                          {selectedPlace.displayName}
-                        </p>
-                        {selectedPlace.rating != null && (
-                          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
-                            <Star className="w-3 h-3 fill-amber-400" />
-                            {selectedPlace.rating.toFixed(1)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-[#9ca3af] line-clamp-2">
-                        {selectedPlace.formattedAddress}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        {selectedPlace.distanceKm != null && (
-                          <span className="font-mono-tabular font-bold text-[#ff5252]">
-                            {formatDistanceKm(selectedPlace.distanceKm)}
-                          </span>
-                        )}
-                        {selectedPlace.openStatus?.label && (
-                          <span
-                            className={`font-semibold ${
-                              selectedPlace.openStatus.isOpen === true
-                                ? "text-emerald-400"
-                                : selectedPlace.openStatus.isOpen === false
-                                ? "text-rose-400"
-                                : "text-[#8b95a5]"
-                            }`}
-                          >
-                            {selectedPlace.openStatus.label}
-                          </span>
-                        )}
-                      </div>
-                      <div className="pt-1 flex items-center gap-1.5">
-                        <a
-                          href={directionsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 py-1.5 px-2 rounded-md bg-[#e60000] hover:bg-[#c40000] text-white text-[11px] font-bold text-center inline-flex items-center justify-center gap-1"
-                        >
-                          <Navigation className="w-3 h-3" />
-                          Directions
-                        </a>
-                        {onRequestAtHospital && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onRequestAtHospital(
-                                selectedPlace.displayName,
-                                selectedPlace.city || activeCityLabel
-                              )
-                            }
-                            className="py-1.5 px-2 rounded-md bg-[#181d29] hover:bg-[#252e40] border border-[#2a3345] text-white text-[11px] font-bold cursor-pointer"
-                          >
-                            Request Blood
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </InfoWindow>
-                )}
-              </GoogleMap>
+              </Suspense>
 
               {/* Floating "Search This Map Area" Button */}
-              {pannedCenter && (
+              {pannedViewport && (
                 <button
                   type="button"
                   onClick={handleSearchPannedArea}
-                  className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-[#090c12]/95 hover:bg-[#e60000] border border-[#252e40] hover:border-[#ff5252] text-white text-xs font-bold shadow-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="absolute top-3 left-1/2 -translate-x-1/2 z-[450] px-4 py-2 rounded-full bg-[#090c12]/95 hover:bg-[#e60000] border border-[#252e40] hover:border-[#ff5252] text-white text-xs font-bold shadow-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   Search This Map Area
@@ -949,23 +864,32 @@ export function HospitalLocatorModule({
 
               {/* Floating In-Map Route Preview HUD */}
               {routeEnabled && selectedPlace && (
-                <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-20 rounded-xl bg-[#090c12]/95 border border-[#252e40] p-3 shadow-2xl backdrop-blur-md">
-                  {routeState.isLoading ? (
+                <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-[450] rounded-xl bg-[#090c12]/95 border border-[#252e40] p-3 shadow-2xl backdrop-blur-md">
+                  {routeLoading ? (
                     <div className="flex items-center gap-2 text-xs text-[#d1d5db]">
                       <Loader2 className="w-4 h-4 animate-spin text-[#ff5252]" />
-                      Computing {travelMode.toLowerCase()} route...
+                      Computing {travelMode.toLowerCase()} road route...
                     </div>
-                  ) : routeState.error ? (
+                  ) : routeError ? (
                     <div className="space-y-2 text-xs">
-                      <p className="text-amber-300">{routeState.error}</p>
-                      <div className="flex items-center gap-2">
+                      <p className="text-amber-300">{routeError}</p>
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => routeRetryRef.current?.()}
+                          onClick={retryRoute}
                           className="px-2.5 py-1 rounded-md bg-[#181d29] text-white font-semibold cursor-pointer"
                         >
-                          Retry
+                          Retry Route
                         </button>
+                        <a
+                          href={directionsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-md bg-[#e60000] text-white font-semibold inline-flex items-center gap-1"
+                        >
+                          <Navigation className="w-3 h-3" aria-hidden="true" />
+                          Navigate
+                        </a>
                         <button
                           type="button"
                           onClick={() => setRouteEnabled(false)}
@@ -975,24 +899,35 @@ export function HospitalLocatorModule({
                         </button>
                       </div>
                     </div>
-                  ) : routeState.routeInfo ? (
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
+                  ) : routeInfo ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-[11px] uppercase tracking-wider font-bold text-[#ff5252]">
-                          {routeState.routeInfo.travelMode} Route Preview
+                          {routeInfo.travelMode} Road Route
                         </p>
                         <p className="text-sm font-extrabold text-white font-mono-tabular">
-                          {formatDurationMillis(routeState.routeInfo.durationMillis)} ·{" "}
-                          {formatDistanceKm(routeState.routeInfo.distanceMeters / 1000)}
+                          {(routeInfo.distanceMeters / 1000).toFixed(2)} km ·{" "}
+                          {formatDurationMillis(routeInfo.durationMillis)}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setRouteEnabled(false)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#181d29] hover:bg-[#252e40] text-xs font-semibold text-white cursor-pointer"
-                      >
-                        Clear
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={directionsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <Navigation className="w-3 h-3" aria-hidden="true" />
+                          Navigate
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setRouteEnabled(false)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#181d29] hover:bg-[#252e40] text-xs font-semibold text-white cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -1077,15 +1012,11 @@ export function HospitalLocatorModule({
                         </span>
                       )}
 
-                      {selectedPlace.rating != null && (
-                        <span className="inline-flex items-center gap-1 text-amber-400 font-bold">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" aria-hidden="true" />
-                          {selectedPlace.rating.toFixed(1)}
-                          {selectedPlace.userRatingCount != null && (
-                            <span className="text-[#8b95a5] font-normal">
-                              ({selectedPlace.userRatingCount})
-                            </span>
-                          )}
+                      {routeEnabled && routeInfo && (
+                        <span className="font-mono-tabular font-bold text-emerald-400 inline-flex items-center gap-1.5">
+                          <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                          Road: {(routeInfo.distanceMeters / 1000).toFixed(2)} km (
+                          {formatDurationMillis(routeInfo.durationMillis)})
                         </span>
                       )}
                     </div>
@@ -1235,11 +1166,11 @@ export function HospitalLocatorModule({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setRouteEnabled(true)}
+                        onClick={() => setRouteEnabled((prev) => !prev)}
                         className="flex-1 h-9 px-3 rounded-lg bg-[#181d29] hover:bg-[#22293a] border border-[#2a3345] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Compass className="w-3.5 h-3.5 text-[#ff5252]" aria-hidden="true" />
-                        {routeEnabled ? "Route Shown on Map" : "Preview Route"}
+                        {routeEnabled ? "Hide Route" : "Show Route"}
                       </button>
 
                       <a
@@ -1249,7 +1180,7 @@ export function HospitalLocatorModule({
                         className="btn-sheen flex-1 h-9 px-3 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
                       >
                         <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
-                        Get Directions
+                        Navigate
                         <ExternalLink className="w-3 h-3 opacity-80" aria-hidden="true" />
                       </a>
                     </div>
@@ -1313,7 +1244,7 @@ export function HospitalLocatorModule({
                 <h3 className="text-sm font-extrabold text-white">
                   Nearby Results{" "}
                   <span className="font-mono-tabular text-[#ff5252]">
-                    ({places.length})
+                    {placesLoading ? "(Searching...)" : `(${places.length})`}
                   </span>
                 </h3>
                 {submittedQuery && (
@@ -1416,11 +1347,9 @@ export function HospitalLocatorModule({
                   {places.map((place) => {
                     const meta = CATEGORY_META[place.category] || CATEGORY_META.hospital;
                     const isSelected = selectedPlace?.id === place.id;
-                    const cardDirectionsUrl = buildGoogleMapsDirectionsUrl({
+                    const cardDirectionsUrl = buildOsmDirectionsUrl({
                       origin: userLocation || undefined,
                       destination: place.position,
-                      destinationPlaceId: place.id,
-                      destinationName: place.displayName,
                       travelMode
                     });
 
@@ -1443,12 +1372,6 @@ export function HospitalLocatorModule({
                               {meta.shortLabel}
                             </span>
                             <div className="flex items-center gap-2 text-[11px]">
-                              {place.rating != null && (
-                                <span className="inline-flex items-center gap-0.5 text-amber-400 font-bold">
-                                  <Star className="w-3 h-3 fill-amber-400" aria-hidden="true" />
-                                  {place.rating.toFixed(1)}
-                                </span>
-                              )}
                               {place.distanceKm != null && (
                                 <span className="font-mono-tabular font-bold text-[#ff5252]">
                                   {formatDistanceKm(place.distanceKm)}
@@ -1512,7 +1435,7 @@ export function HospitalLocatorModule({
                             className="px-3 py-1.5 rounded-lg bg-[#12161f] hover:bg-[#1e2533] border border-[#252e40] text-white text-xs font-semibold inline-flex items-center gap-1"
                           >
                             <Navigation className="w-3 h-3 text-[#ff5252]" aria-hidden="true" />
-                            Directions
+                            Navigate
                           </a>
                           {onRequestAtHospital && (
                             <button
@@ -1550,7 +1473,7 @@ export function HospitalLocatorModule({
               Nearby Blood Banks &amp; Donation Centers
             </h3>
             <p className="text-xs text-[#8b95a5] mt-0.5">
-              Live locations sourced from Google Places near {activeCityLabel}. Contact centers directly to confirm real-time unit availability.
+              Live locations sourced from OpenStreetMap near {activeCityLabel}. Contact centers directly to confirm real-time unit availability.
             </p>
           </div>
 
@@ -1606,11 +1529,9 @@ export function HospitalLocatorModule({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {nearbyBloodBanks.slice(0, 6).map((bank) => {
-              const bankDirUrl = buildGoogleMapsDirectionsUrl({
+              const bankDirUrl = buildOsmDirectionsUrl({
                 origin: userLocation || undefined,
                 destination: bank.position,
-                destinationPlaceId: bank.id,
-                destinationName: bank.displayName,
                 travelMode
               });
               return (
@@ -1654,7 +1575,7 @@ export function HospitalLocatorModule({
                       className="px-2.5 py-1.5 rounded-lg bg-[#12161f] hover:bg-[#181d29] border border-[#252e40] text-white text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <Navigation className="w-3 h-3 text-[#ff5252]" aria-hidden="true" />
-                      Directions
+                      Navigate
                     </a>
                     {onRequestAtHospital && (
                       <button

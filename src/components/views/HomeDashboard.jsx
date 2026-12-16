@@ -71,7 +71,6 @@ function HomeDashboard({
   onNavigate,
   onOpenPortalTab,
   onOpenLocator,
-  apiKeyAvailable = true,
   onFindDonorsByGroup,
   onSelectCity,
   onRequestBlood,
@@ -617,14 +616,13 @@ function HomeDashboard({
   />
 
       {
-    /* Live Google Maps Hospital & Blood Bank Locator */
+    /* OpenStreetMap Hospital & Blood Bank Locator */
   }
       <HospitalLocatorModule
     compactIntro
     onRequestAtHospital={onRequestAtHospital}
     onBookDonationSlot={() => onOpenPortalTab ? onOpenPortalTab("appointments") : onNavigate("portal")}
     onEmergencySOS={onEmergencySOS}
-    apiKeyAvailable={apiKeyAvailable}
   />
 
       {

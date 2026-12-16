@@ -7,8 +7,7 @@ export function HospitalLocatorView({
   onNavigate,
   onRequestAtHospital,
   onBookDonationSlot,
-  onEmergencySOS,
-  apiKeyAvailable = true
+  onEmergencySOS
 }) {
   return (
     <div className="space-y-6 pb-8">
@@ -30,7 +29,7 @@ export function HospitalLocatorView({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="px-2.5 py-1 rounded-md bg-[#12161f] border border-[#1e2533] text-[#8b95a5] inline-flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#ff5252]" aria-hidden="true" />
-            Live Google Places &amp; Routes
+            OpenStreetMap &amp; OSRM Routing
           </span>
           <button
             type="button"
@@ -56,7 +55,6 @@ export function HospitalLocatorView({
         onRequestAtHospital={onRequestAtHospital}
         onBookDonationSlot={onBookDonationSlot}
         onEmergencySOS={onEmergencySOS}
-        apiKeyAvailable={apiKeyAvailable}
       />
     </div>
   );

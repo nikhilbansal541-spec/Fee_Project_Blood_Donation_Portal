@@ -1,401 +1,447 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useMapsLibrary } from "@vis.gl/react-google-maps";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  classifyFacilityCategory,
-  extractCityFromAddress,
-  getOpenStatusFromHours,
+  buildOverpassQuery,
+  fetchNominatimNearbyFallback,
+  fetchNominatimSearch,
+  fetchOverpassJson,
   haversineDistanceKm,
-  isMapsQuotaError
-} from "../utils/mapsQuota";
+  normalizeNominatimPlace,
+  normalizeOverpassElement
+} from "../utils/osmLocator";
 
-const SEARCH_FIELDS = [
-  "id",
-  "displayName",
-  "formattedAddress",
-  "location",
-  "rating",
-  "userRatingCount",
-  "businessStatus",
-  "primaryType",
-  "primaryTypeDisplayName",
-  "types",
-  "googleMapsURI",
-  "nationalPhoneNumber",
-  "internationalPhoneNumber",
-  "regularOpeningHours",
-  "websiteURI"
-];
+const directoryCache = new Map();
 
-const DETAIL_FIELDS = [
-  "id",
-  "displayName",
-  "formattedAddress",
-  "location",
-  "rating",
-  "userRatingCount",
-  "businessStatus",
-  "primaryType",
-  "primaryTypeDisplayName",
-  "types",
-  "googleMapsURI",
-  "nationalPhoneNumber",
-  "internationalPhoneNumber",
-  "regularOpeningHours",
-  "websiteURI"
-];
+function deduplicateFacilities(list) {
+  const byId = new Map();
+  const result = [];
 
-function serializePlace(place, originCoords, activeFilter) {
-  const lat =
-    typeof place.location?.lat === "function"
-      ? place.location.lat()
-      : place.location?.lat;
-  const lng =
-    typeof place.location?.lng === "function"
-      ? place.location.lng()
-      : place.location?.lng;
+  for (const item of list) {
+    if (!item?.id || !item?.position) continue;
+    if (
+      typeof item.position.lat !== "number" ||
+      typeof item.position.lng !== "number" ||
+      Number.isNaN(item.position.lat) ||
+      Number.isNaN(item.position.lng)
+    ) {
+      continue;
+    }
+    if (byId.has(item.id)) continue;
 
-  const distanceKm =
-    typeof lat === "number" &&
-    typeof lng === "number" &&
-    originCoords &&
-    typeof originCoords.lat === "number" &&
-    typeof originCoords.lng === "number"
-      ? haversineDistanceKm(originCoords.lat, originCoords.lng, lat, lng)
-      : null;
+    const normName = (item.displayName || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    const duplicateNearby = result.find((existing) => {
+      const existingNorm = (existing.displayName || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      if (!normName || existingNorm !== normName) return false;
+      const dist = haversineDistanceKm(
+        existing.position.lat,
+        existing.position.lng,
+        item.position.lat,
+        item.position.lng
+      );
+      return dist < 0.12;
+    });
 
-  const openStatus = getOpenStatusFromHours(place.regularOpeningHours);
-  const category = classifyFacilityCategory(place, activeFilter);
+    if (duplicateNearby) {
+      if (!duplicateNearby.phone && item.phone) {
+        duplicateNearby.phone = item.phone;
+      }
+      if (!duplicateNearby.websiteURI && item.websiteURI) {
+        duplicateNearby.websiteURI = item.websiteURI;
+      }
+      continue;
+    }
 
-  return {
-    id: place.id,
-    displayName: place.displayName || "Healthcare Facility",
-    formattedAddress: place.formattedAddress || "",
-    city: extractCityFromAddress(place.formattedAddress, ""),
-    position:
-      typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null,
-    distanceKm,
-    rating: place.rating ?? null,
-    userRatingCount: place.userRatingCount ?? null,
-    businessStatus: place.businessStatus ?? null,
-    primaryType: place.primaryType ?? null,
-    primaryTypeDisplayName: place.primaryTypeDisplayName ?? null,
-    types: place.types || [],
-    category,
-    phone: place.nationalPhoneNumber || place.internationalPhoneNumber || null,
-    internationalPhone: place.internationalPhoneNumber || null,
-    websiteURI: place.websiteURI || null,
-    googleMapsURI: place.googleMapsURI || null,
-    regularOpeningHours: place.regularOpeningHours || null,
-    weekdayDescriptions: place.regularOpeningHours?.weekdayDescriptions || [],
-    openStatus,
-    attributions: place.attributions || [],
-    detailsLoaded: Boolean(
-      place.nationalPhoneNumber !== undefined ||
-        place.regularOpeningHours !== undefined ||
-        place.websiteURI !== undefined
-    ),
-    _placeInstance: place
-  };
+    byId.set(item.id, item);
+    result.push(item);
+  }
+
+  return result;
+}
+
+function isInsideBounds(pos, bounds) {
+  if (!pos || !bounds) return true;
+  return (
+    pos.lat >= bounds.south - 0.005 &&
+    pos.lat <= bounds.north + 0.005 &&
+    pos.lng >= bounds.west - 0.005 &&
+    pos.lng <= bounds.east + 0.005
+  );
 }
 
 export function useHospitalPlaces({
   searchCenter,
+  searchBounds = null,
   userLocation,
   radiusKm,
   categoryFilter,
   searchQuery,
   openNowOnly
 }) {
-  const placesLib = useMapsLibrary("places");
-
-  const [places, setPlaces] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [rawPlaces, setRawPlaces] = useState([]);
+  const [detailsVersion, setDetailsVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [detailLoadingId, setDetailLoadingId] = useState(null);
   const [retryTick, setRetryTick] = useState(0);
 
-  const lastFetchedKeyRef = useRef(null);
-  const inFlightRef = useRef(null);
   const requestIdRef = useRef(0);
   const detailsCacheRef = useRef({});
 
-  const originForDistance = userLocation || searchCenter;
-  const originLat = originForDistance?.lat;
-  const originLng = originForDistance?.lng;
   const centerLat = searchCenter?.lat;
   const centerLng = searchCenter?.lng;
+  const boundsKey =
+    searchBounds &&
+    typeof searchBounds.south === "number" &&
+    typeof searchBounds.west === "number" &&
+    typeof searchBounds.north === "number" &&
+    typeof searchBounds.east === "number"
+      ? `${searchBounds.south.toFixed(3)},${searchBounds.west.toFixed(
+          3
+        )},${searchBounds.north.toFixed(3)},${searchBounds.east.toFixed(3)}`
+      : "";
   const clampedRadiusMeters = Math.min(Math.max(radiusKm * 1000, 1000), 50000);
   const trimmedQuery = (searchQuery || "").trim();
 
   useEffect(() => {
-    if (!placesLib || typeof centerLat !== "number" || typeof centerLng !== "number") {
+    if (typeof centerLat !== "number" || typeof centerLng !== "number") {
+      setIsLoading(false);
       return;
     }
 
-    const requestKey = `${centerLat.toFixed(4)},${centerLng.toFixed(4)}|${clampedRadiusMeters}|${categoryFilter}|${trimmedQuery}|${openNowOnly}|${retryTick}`;
-    if (lastFetchedKeyRef.current === requestKey) return;
-
-    let cancelled = false;
+    const controller = new AbortController();
     const requestId = ++requestIdRef.current;
     const centerLiteral = { lat: centerLat, lng: centerLng };
+    const activeBounds = boundsKey ? searchBounds : null;
 
-    const executeSearch = async () => {
-      const { Place, SearchNearbyRankPreference } = placesLib;
-      const resultsById = {};
+    const cacheKey = `${centerLat.toFixed(3)},${centerLng.toFixed(
+      3
+    )}|${boundsKey}|${clampedRadiusMeters}|${categoryFilter}|${trimmedQuery.toLowerCase()}`;
 
-      const addResults = (list) => {
-        for (const p of list || []) {
-          if (p?.id && p?.location && !resultsById[p.id]) {
-            resultsById[p.id] = p;
-          }
-        }
-      };
-
-      if (trimmedQuery) {
-        const typeHint =
-          categoryFilter === "blood_bank"
-            ? " blood bank"
-            : categoryFilter === "donation_center"
-            ? " blood donation center"
-            : categoryFilter === "emergency"
-            ? " emergency hospital"
-            : categoryFilter === "hospital"
-            ? " hospital"
-            : "";
-
-        const finalQuery =
-          typeHint && !trimmedQuery.toLowerCase().includes(typeHint.trim())
-            ? `${trimmedQuery}${typeHint}`
-            : trimmedQuery;
-
-        const textRes = await Place.searchByText({
-          textQuery: finalQuery,
-          fields: SEARCH_FIELDS,
-          locationBias: {
-            center: centerLiteral,
-            radius: clampedRadiusMeters
-          },
-          maxResultCount: 16,
-          ...(openNowOnly ? { isOpenNow: true } : {}),
-          internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-        });
-        addResults(textRes?.places);
-      } else if (categoryFilter === "hospital") {
-        const nearbyRes = await Place.searchNearby({
-          fields: SEARCH_FIELDS,
-          locationRestriction: {
-            center: centerLiteral,
-            radius: clampedRadiusMeters
-          },
-          includedPrimaryTypes: ["hospital"],
-          maxResultCount: 16,
-          rankPreference: SearchNearbyRankPreference.DISTANCE,
-          internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-        });
-        addResults(nearbyRes?.places);
-      } else if (categoryFilter === "blood_bank") {
-        const textRes = await Place.searchByText({
-          textQuery: "blood bank",
-          fields: SEARCH_FIELDS,
-          locationBias: {
-            center: centerLiteral,
-            radius: clampedRadiusMeters
-          },
-          maxResultCount: 15,
-          ...(openNowOnly ? { isOpenNow: true } : {}),
-          internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-        });
-        addResults(textRes?.places);
-      } else if (categoryFilter === "donation_center") {
-        const textRes = await Place.searchByText({
-          textQuery: "blood donation center",
-          fields: SEARCH_FIELDS,
-          locationBias: {
-            center: centerLiteral,
-            radius: clampedRadiusMeters
-          },
-          maxResultCount: 15,
-          ...(openNowOnly ? { isOpenNow: true } : {}),
-          internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-        });
-        addResults(textRes?.places);
-      } else if (categoryFilter === "emergency") {
-        const textRes = await Place.searchByText({
-          textQuery: "emergency hospital trauma center",
-          fields: SEARCH_FIELDS,
-          locationBias: {
-            center: centerLiteral,
-            radius: clampedRadiusMeters
-          },
-          maxResultCount: 15,
-          ...(openNowOnly ? { isOpenNow: true } : {}),
-          internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-        });
-        addResults(textRes?.places);
-      } else {
-        // "all": fetch nearby hospitals AND blood banks in parallel
-        const [nearbyHospitals, bloodBanks] = await Promise.all([
-          Place.searchNearby({
-            fields: SEARCH_FIELDS,
-            locationRestriction: {
-              center: centerLiteral,
-              radius: clampedRadiusMeters
-            },
-            includedPrimaryTypes: ["hospital"],
-            maxResultCount: 12,
-            rankPreference: SearchNearbyRankPreference.DISTANCE,
-            internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-          }),
-          Place.searchByText({
-            textQuery: "blood bank",
-            fields: SEARCH_FIELDS,
-            locationBias: {
-              center: centerLiteral,
-              radius: clampedRadiusMeters
-            },
-            maxResultCount: 8,
-            ...(openNowOnly ? { isOpenNow: true } : {}),
-            internalUsageAttributionIds: ["gmp_mcp_codeassist_v1_aistudio"]
-          })
-        ]);
-        addResults(bloodBanks?.places);
-        addResults(nearbyHospitals?.places);
-      }
-
-      return Object.values(resultsById);
-    };
-
-    let activePromise;
-    if (inFlightRef.current?.key === requestKey) {
-      activePromise = inFlightRef.current.promise;
-    } else {
-      activePromise = executeSearch();
-      inFlightRef.current = { key: requestKey, promise: activePromise };
+    if (retryTick === 0 && directoryCache.has(cacheKey)) {
+      setError(null);
+      setRawPlaces(directoryCache.get(cacheKey));
+      setIsLoading(false);
+      return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    const executeSearch = async () => {
+      setIsLoading(true);
+      setError(null);
 
-    activePromise
-      .then((rawPlaces) => {
-        if (cancelled || requestId !== requestIdRef.current) return;
-        if (inFlightRef.current?.key === requestKey) {
-          inFlightRef.current = null;
-        }
-        lastFetchedKeyRef.current = requestKey;
+      const combined = [];
 
-        const distOrigin =
-          typeof originLat === "number" && typeof originLng === "number"
-            ? { lat: originLat, lng: originLng }
-            : centerLiteral;
+      if (trimmedQuery) {
+        const localRadius = Math.max(clampedRadiusMeters, 25000);
+        const localOverpassQuery = buildOverpassQuery({
+          lat: centerLat,
+          lng: centerLng,
+          radiusMeters: localRadius,
+          bounds: activeBounds,
+          categoryFilter,
+          nameFilter: trimmedQuery
+        });
 
-        let normalized = rawPlaces
-          .map((p) => {
-            const cached = detailsCacheRef.current[p.id];
-            const item = serializePlace(p, distOrigin, categoryFilter);
-            return cached ? { ...item, ...cached, distanceKm: item.distanceKm } : item;
+        const [localData, nominatimData] = await Promise.allSettled([
+          fetchOverpassJson(localOverpassQuery, controller.signal),
+          fetchNominatimSearch(trimmedQuery, {
+            limit: 12,
+            center: centerLiteral,
+            extratags: true,
+            signal: controller.signal
           })
-          .filter((item) => item.position !== null);
+        ]);
 
-        // Enforce radius limit when browsing without an explicit distant city query
-        if (!trimmedQuery) {
-          const withinRadius = normalized.filter(
-            (item) => item.distanceKm == null || item.distanceKm <= radiusKm + 2
-          );
-          if (withinRadius.length > 0) {
-            normalized = withinRadius;
+        if (localData.status === "fulfilled") {
+          for (const el of localData.value?.elements || []) {
+            const norm = normalizeOverpassElement(el, centerLiteral, categoryFilter);
+            if (norm) combined.push(norm);
           }
         }
 
-        if (openNowOnly) {
-          normalized = normalized.filter((item) => item.openStatus?.isOpen !== false);
+        if (nominatimData.status === "fulfilled" && Array.isArray(nominatimData.value)) {
+          const nomResults = nominatimData.value;
+          for (const item of nomResults) {
+            const isMedical =
+              item.category === "healthcare" ||
+              (item.category === "amenity" &&
+                ["hospital", "clinic", "doctors", "blood_bank"].includes(item.type)) ||
+              /hospital|blood|clinic|medical|trauma/i.test(item.name || "");
+            if (isMedical) {
+              const norm = normalizeNominatimPlace(item, centerLiteral, categoryFilter);
+              if (norm) combined.push(norm);
+            }
+          }
+
+          if (combined.length < 3 && nomResults[0]) {
+            const top = nomResults[0];
+            const nLat = Number(top.lat);
+            const nLng = Number(top.lon);
+            if (!Number.isNaN(nLat) && !Number.isNaN(nLng)) {
+              try {
+                const areaQuery = buildOverpassQuery({
+                  lat: nLat,
+                  lng: nLng,
+                  radiusMeters: clampedRadiusMeters,
+                  categoryFilter,
+                  nameFilter: ""
+                });
+                const areaData = await fetchOverpassJson(areaQuery, controller.signal);
+                for (const el of areaData?.elements || []) {
+                  const norm = normalizeOverpassElement(el, centerLiteral, categoryFilter);
+                  if (norm) combined.push(norm);
+                }
+              } catch {
+                const fallbackItems = await fetchNominatimNearbyFallback({
+                  lat: nLat,
+                  lng: nLng,
+                  radiusMeters: clampedRadiusMeters,
+                  categoryFilter,
+                  signal: controller.signal
+                });
+                for (const item of fallbackItems) {
+                  const norm = normalizeNominatimPlace(item, centerLiteral, categoryFilter);
+                  if (norm) combined.push(norm);
+                }
+              }
+            }
+          }
         }
 
-        normalized.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-        setPlaces(normalized);
-        setIsLoading(false);
+        if (
+          combined.length === 0 &&
+          localData.status === "rejected" &&
+          nominatimData.status === "rejected"
+        ) {
+          throw localData.reason || nominatimData.reason;
+        }
+      } else {
+        const overpassQuery = buildOverpassQuery({
+          lat: centerLat,
+          lng: centerLng,
+          radiusMeters: clampedRadiusMeters,
+          bounds: activeBounds,
+          categoryFilter
+        });
+
+        let overpassSucceeded = false;
+        try {
+          const data = await fetchOverpassJson(overpassQuery, controller.signal);
+          overpassSucceeded = true;
+          for (const el of data?.elements || []) {
+            const norm = normalizeOverpassElement(el, centerLiteral, categoryFilter);
+            if (norm) combined.push(norm);
+          }
+        } catch (overpassErr) {
+          if (controller.signal.aborted || overpassErr?.name === "AbortError") {
+            throw overpassErr;
+          }
+          // Fall back to sequential bounded Nominatim search when Overpass mirrors fail/timeout
+          const fallbackItems = await fetchNominatimNearbyFallback({
+            lat: centerLat,
+            lng: centerLng,
+            radiusMeters: clampedRadiusMeters,
+            bounds: activeBounds,
+            categoryFilter,
+            signal: controller.signal
+          });
+          for (const item of fallbackItems) {
+            const norm = normalizeNominatimPlace(item, centerLiteral, categoryFilter);
+            if (norm) combined.push(norm);
+          }
+        }
+
+        if (overpassSucceeded && combined.length === 0) {
+          try {
+            const fallbackItems = await fetchNominatimNearbyFallback({
+              lat: centerLat,
+              lng: centerLng,
+              radiusMeters: clampedRadiusMeters,
+              bounds: activeBounds,
+              categoryFilter,
+              signal: controller.signal
+            });
+            for (const item of fallbackItems) {
+              const norm = normalizeNominatimPlace(item, centerLiteral, categoryFilter);
+              if (norm) combined.push(norm);
+            }
+          } catch {
+            // Keep Overpass empty list cleanly when no facilities match
+          }
+        }
+      }
+
+      return deduplicateFacilities(combined);
+    };
+
+    executeSearch()
+      .then((deduped) => {
+        if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+        directoryCache.set(cacheKey, deduped);
+        setRawPlaces(deduped);
+        setError(null);
       })
       .catch((err) => {
-        if (cancelled || requestId !== requestIdRef.current) return;
-        if (inFlightRef.current?.key === requestKey) {
-          inFlightRef.current = null;
-        }
-        // Latch failed key so we never auto-retry on 429/403/400
-        lastFetchedKeyRef.current = requestKey;
-        setIsLoading(false);
-        const quotaHit = isMapsQuotaError(err);
+        if (controller.signal.aborted || err?.name === "AbortError") return;
+        if (requestId !== requestIdRef.current) return;
+        setRawPlaces([]);
         setError(
-          quotaHit
-            ? "Google Maps Places quota reached. Please try again later or update your API project."
-            : err instanceof Error
-            ? err.message
-            : "Unable to load nearby hospitals and blood banks."
+          err instanceof Error
+            ? `Unable to fetch OpenStreetMap facilities (${err.message}). Please retry.`
+            : "Unable to load nearby hospitals and blood banks from OpenStreetMap."
         );
+      })
+      .finally(() => {
+        if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+        setIsLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [
-    placesLib,
     centerLat,
     centerLng,
-    originLat,
-    originLng,
+    boundsKey,
     clampedRadiusMeters,
+    categoryFilter,
+    trimmedQuery,
+    retryTick
+  ]);
+
+  // Recalculate distances, apply category/radius/bounds/openNow filters synchronously without re-fetching
+  const places = useMemo(() => {
+    const distOrigin =
+      userLocation &&
+      typeof userLocation.lat === "number" &&
+      typeof userLocation.lng === "number"
+        ? userLocation
+        : typeof centerLat === "number" && typeof centerLng === "number"
+        ? { lat: centerLat, lng: centerLng }
+        : null;
+
+    let filtered = rawPlaces.map((item) => {
+      const cachedDetail = detailsCacheRef.current[item.id];
+      const merged = cachedDetail ? { ...item, ...cachedDetail } : item;
+      const distanceKm = distOrigin
+        ? haversineDistanceKm(
+            distOrigin.lat,
+            distOrigin.lng,
+            merged.position.lat,
+            merged.position.lng
+          )
+        : merged.distanceKm;
+      return { ...merged, distanceKm };
+    });
+
+    if (categoryFilter === "blood_bank") {
+      const strict = filtered.filter(
+        (i) =>
+          i.category === "blood_bank" ||
+          i.category === "donation_center" ||
+          (i.displayName || "").toLowerCase().includes("blood")
+      );
+      if (strict.length > 0 || !trimmedQuery) {
+        filtered = strict;
+      }
+    } else if (categoryFilter === "donation_center") {
+      const strict = filtered.filter(
+        (i) =>
+          i.category === "donation_center" ||
+          i.category === "blood_bank" ||
+          (i.displayName || "").toLowerCase().includes("blood")
+      );
+      if (strict.length > 0 || !trimmedQuery) {
+        filtered = strict;
+      }
+    } else if (categoryFilter === "emergency") {
+      filtered = filtered.filter(
+        (i) =>
+          i.category === "emergency" ||
+          i.emergency ||
+          i.category === "hospital"
+      );
+    }
+
+    if (!trimmedQuery) {
+      if (boundsKey && searchBounds) {
+        filtered = filtered.filter((item) => isInsideBounds(item.position, searchBounds));
+      } else if (typeof centerLat === "number" && typeof centerLng === "number") {
+        const withinRadius = filtered.filter((item) => {
+          const d = haversineDistanceKm(
+            centerLat,
+            centerLng,
+            item.position.lat,
+            item.position.lng
+          );
+          return d <= radiusKm + 1.5;
+        });
+        if (withinRadius.length > 0) {
+          filtered = withinRadius;
+        }
+      }
+    }
+
+    if (openNowOnly) {
+      filtered = filtered.filter((item) => item.openStatus?.isOpen !== false);
+    }
+
+    filtered.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+    return filtered;
+  }, [
+    rawPlaces,
+    detailsVersion,
+    userLocation,
+    centerLat,
+    centerLng,
+    boundsKey,
+    searchBounds,
     radiusKm,
     categoryFilter,
     trimmedQuery,
-    openNowOnly,
-    retryTick
+    openNowOnly
   ]);
 
   const loadPlaceDetails = useCallback(
     async (placeItem) => {
-      if (!placesLib || !placeItem?.id) return placeItem;
+      if (!placeItem?.id) return placeItem;
       if (detailsCacheRef.current[placeItem.id]) {
         return { ...placeItem, ...detailsCacheRef.current[placeItem.id] };
       }
-      if (placeItem.detailsLoaded && placeItem.phone !== undefined) {
+      if (placeItem.detailsLoaded) {
+        return placeItem;
+      }
+
+      if (!placeItem.osmType || !placeItem.osmNumericId) {
         return placeItem;
       }
 
       setDetailLoadingId(placeItem.id);
       try {
-        const target =
-          placeItem._placeInstance ||
-          new placesLib.Place({ id: placeItem.id });
+        const q = `[out:json][timeout:6];${placeItem.osmType}(${placeItem.osmNumericId});out center tags;`;
+        const data = await fetchOverpassJson(q);
+        const el = data?.elements?.[0];
+        if (!el) return placeItem;
 
-        await target.fetchFields({ fields: DETAIL_FIELDS });
+        const distOrigin = userLocation || searchCenter;
+        const enriched = normalizeOverpassElement(el, distOrigin, categoryFilter);
+        if (!enriched) return placeItem;
 
-        const distOrigin =
-          typeof originLat === "number" && typeof originLng === "number"
-            ? { lat: originLat, lng: originLng }
-            : searchCenter;
-
-        const enriched = serializePlace(target, distOrigin, categoryFilter);
         detailsCacheRef.current[placeItem.id] = enriched;
-
-        setPlaces((prev) =>
-          prev.map((item) =>
-            item.id === placeItem.id
-              ? { ...enriched, distanceKm: item.distanceKm ?? enriched.distanceKm }
-              : item
-          )
-        );
+        setDetailsVersion((v) => v + 1);
         return enriched;
-      } catch (err) {
-        isMapsQuotaError(err);
+      } catch {
         return placeItem;
       } finally {
         setDetailLoadingId(null);
       }
     },
-    [placesLib, originLat, originLng, searchCenter, categoryFilter]
+    [userLocation, searchCenter, categoryFilter]
   );
 
   const retry = useCallback(() => {
-    lastFetchedKeyRef.current = null;
     setError(null);
     setRetryTick((t) => t + 1);
   }, []);
@@ -407,6 +453,6 @@ export function useHospitalPlaces({
     detailLoadingId,
     loadPlaceDetails,
     retry,
-    isReady: Boolean(placesLib)
+    isReady: true
   };
 }

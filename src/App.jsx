@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { APIProvider } from "@vis.gl/react-google-maps";
 import { AnimatePresence, MotionConfig, motion, useScroll, useTransform } from "motion/react";
 import {
   AlertTriangle,
@@ -74,7 +73,6 @@ function writeStoredJson(key, value) {
 function formatNowTime() {
   return (/* @__PURE__ */ new Date()).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 }
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 function App() {
   const shellRef = useRef(null);
   const { scrollY } = useScroll();
@@ -84,7 +82,6 @@ function App() {
   const [currentView, setCurrentView] = useState("home");
   useGsapScrollEffects(shellRef, currentView, isLoading);
   const [locatorCategoryPreset, setLocatorCategoryPreset] = useState("all");
-  const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [portalTab, setPortalTab] = useState("analytics");
   const [donorBloodPreset, setDonorBloodPreset] = useState("all");
   const [donorCityPreset, setDonorCityPreset] = useState("all");
@@ -162,11 +159,6 @@ function App() {
     const timer = window.setTimeout(() => setToast(null), 4e3);
     return () => window.clearTimeout(timer);
   }, [toast]);
-  useEffect(() => {
-    const onQuota = () => setQuotaExceeded(true);
-    window.addEventListener("gmp-quota-exceeded", onQuota);
-    return () => window.removeEventListener("gmp-quota-exceeded", onQuota);
-  }, []);
   useEffect(() => writeStoredJson("bloodcare_donors", donors), [donors]);
   useEffect(() => writeStoredJson("bloodcare_requests", requests), [requests]);
   useEffect(() => writeStoredJson("bloodcare_camps", camps), [camps]);
@@ -735,36 +727,6 @@ function App() {
       >
         <ScrollProgressBar />
 
-        {quotaExceeded && (
-          <div
-            role="alert"
-            className="sticky top-0 z-[60] w-full bg-amber-950/95 border-b border-amber-500/50 text-amber-100 px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 backdrop-blur-md"
-          >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-              <span>
-                Google Maps daily demo quota reached (100 req/day). Wait for quota reset or configure your own Google Cloud project.{" "}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-bold text-amber-300 hover:text-white"
-                >
-                  Learn more
-                </a>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setQuotaExceeded(false)}
-              aria-label="Dismiss quota warning"
-              className="text-amber-300 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
         {
     /* Ambient drifting crimson background aura with scroll parallax */
   }
@@ -835,7 +797,6 @@ function App() {
     onNavigate={navigateTo}
     onOpenPortalTab={openPortalTab}
     onOpenLocator={openLocator}
-    apiKeyAvailable={Boolean(MAPS_API_KEY)}
     onFindDonorsByGroup={handleFindDonorsByGroup}
     onSelectCity={handleSelectCity}
     onRequestBlood={openPlainRequestBlood}
@@ -865,7 +826,6 @@ function App() {
     onRequestAtHospital={handleRequestAtHospital}
     onBookDonationSlot={() => openPortalTab("appointments")}
     onEmergencySOS={() => setIsEmergencySOSOpen(true)}
-    apiKeyAvailable={Boolean(MAPS_API_KEY)}
   />}
 
               {currentView === "donors" && <DonorsView
@@ -1207,18 +1167,7 @@ function App() {
     </MotionConfig>
   );
 
-  if (!MAPS_API_KEY) {
-    return appShell;
-  }
-
-  return (
-    <APIProvider
-      apiKey={MAPS_API_KEY}
-      libraries={["places", "marker", "routes"]}
-    >
-      {appShell}
-    </APIProvider>
-  );
+  return appShell;
 }
 export {
   App as default

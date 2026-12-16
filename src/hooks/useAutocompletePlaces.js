@@ -1,14 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMapsLibrary } from "@vis.gl/react-google-maps";
-import { isMapsQuotaError } from "../utils/mapsQuota";
+import { fetchNominatimSearch } from "../utils/osmLocator";
 
-export function useAutocompletePlaces(inputString, center, region = "in") {
-  const placesLib = useMapsLibrary("places");
+const suggestionCache = new Map();
 
-  const sessionTokenRef = useRef(null);
-  const lastFetchedKeyRef = useRef(null);
+function normalizeNominatimSuggestion(item) {
+  const lat = Number(item.lat);
+  const lng = Number(item.lon);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+
+  const fullDisplay = item.display_name || "";
+  const parts = fullDisplay
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const mainText = item.name || parts[0] || fullDisplay;
+  const secondaryText = parts.length > 1 ? parts.slice(1, 4).join(", ") : "";
+
+  const isMedicalFacility =
+    item.category === "healthcare" ||
+    (item.category === "amenity" &&
+      ["hospital", "clinic", "doctors", "blood_bank"].includes(item.type)) ||
+    /hospital|blood|clinic|medical|trauma/i.test(mainText);
+
+  let bounds = null;
+  if (Array.isArray(item.boundingbox) && item.boundingbox.length === 4) {
+    const south = Number(item.boundingbox[0]);
+    const north = Number(item.boundingbox[1]);
+    const west = Number(item.boundingbox[2]);
+    const east = Number(item.boundingbox[3]);
+    if (
+      !Number.isNaN(south) &&
+      !Number.isNaN(north) &&
+      !Number.isNaN(west) &&
+      !Number.isNaN(east)
+    ) {
+      bounds = [
+        [south, west],
+        [north, east]
+      ];
+    }
+  }
+
+  return {
+    id: `${item.osm_type || "place"}-${item.osm_id || item.place_id}`,
+    mainText,
+    secondaryText,
+    fullText: mainText + (secondaryText ? `, ${secondaryText}` : ""),
+    lat,
+    lng,
+    bounds,
+    isMedicalFacility,
+    osmType: item.osm_type || null,
+    osmId: item.osm_id || null
+  };
+}
+
+export function useAutocompletePlaces(inputString, center) {
   const centerRef = useRef(center);
-
   useEffect(() => {
     centerRef.current = center;
   }, [center]);
@@ -18,93 +67,69 @@ export function useAutocompletePlaces(inputString, center, region = "in") {
   const [error, setError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
-  const trimmed = inputString.trim();
+  const trimmed = (inputString || "").trim();
   const centerKey =
     center && typeof center.lat === "number" && typeof center.lng === "number"
-      ? `${center.lat.toFixed(3)},${center.lng.toFixed(3)}`
+      ? `${center.lat.toFixed(2)},${center.lng.toFixed(2)}`
       : "";
 
   useEffect(() => {
-    if (!placesLib) return;
-
     if (trimmed.length < 2) {
-      lastFetchedKeyRef.current = null;
       setSuggestions((prev) => (prev.length > 0 ? [] : prev));
       setError(null);
       setIsLoading(false);
       return;
     }
 
-    const requestKey = `${trimmed}::${centerKey}::${region}::${retryCount}`;
-    if (lastFetchedKeyRef.current === requestKey) return;
+    const cacheKey = `${trimmed.toLowerCase()}::${centerKey}`;
+    if (retryCount === 0 && suggestionCache.has(cacheKey)) {
+      setSuggestions(suggestionCache.get(cacheKey));
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
 
-    let cancelled = false;
-    let completed = false;
-
+    const controller = new AbortController();
     const timerId = window.setTimeout(() => {
-      if (cancelled) return;
-      lastFetchedKeyRef.current = requestKey;
-
-      const { AutocompleteSessionToken, AutocompleteSuggestion } = placesLib;
-      if (!sessionTokenRef.current) {
-        sessionTokenRef.current = new AutocompleteSessionToken();
-      }
-
-      const request = {
-        input: trimmed,
-        sessionToken: sessionTokenRef.current,
-        region
-      };
-
-      if (centerRef.current) {
-        request.locationBias = {
-          center: {
-            lat: centerRef.current.lat,
-            lng: centerRef.current.lng
-          },
-          radius: 50000
-        };
-      }
-
       setIsLoading(true);
       setError(null);
 
-      AutocompleteSuggestion.fetchAutocompleteSuggestions(request)
-        .then((res) => {
-          if (cancelled) return;
-          completed = true;
-          setSuggestions(res?.suggestions || []);
+      fetchNominatimSearch(trimmed, {
+        limit: 6,
+        center: centerRef.current,
+        signal: controller.signal
+      })
+        .then((rawList) => {
+          if (controller.signal.aborted) return;
+          const normalized = (Array.isArray(rawList) ? rawList : [])
+            .map(normalizeNominatimSuggestion)
+            .filter(Boolean);
+          suggestionCache.set(cacheKey, normalized);
+          setSuggestions(normalized);
           setIsLoading(false);
         })
         .catch((err) => {
-          if (cancelled) return;
-          completed = true;
-          isMapsQuotaError(err);
+          if (controller.signal.aborted || err?.name === "AbortError") return;
           setSuggestions([]);
           setIsLoading(false);
-          setError(err instanceof Error ? err.message : "Autocomplete unavailable.");
+          setError(
+            err instanceof Error ? err.message : "Place suggestions unavailable."
+          );
         });
-    }, 300);
+    }, 450);
 
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(timerId);
-      if (!completed && lastFetchedKeyRef.current === requestKey) {
-        lastFetchedKeyRef.current = null;
-        setIsLoading(false);
-      }
     };
-  }, [placesLib, trimmed, centerKey, region, retryCount]);
+  }, [trimmed, centerKey, retryCount]);
 
   const retry = useCallback(() => {
-    lastFetchedKeyRef.current = null;
     setError(null);
     setRetryCount((c) => c + 1);
   }, []);
 
   const resetSession = useCallback(() => {
-    sessionTokenRef.current = null;
-    lastFetchedKeyRef.current = null;
     setError(null);
     setSuggestions([]);
     setIsLoading(false);
@@ -115,7 +140,6 @@ export function useAutocompletePlaces(inputString, center, region = "in") {
     isLoading,
     error,
     retry,
-    resetSession,
-    placesLib
+    resetSession
   };
 }

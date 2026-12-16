@@ -281,7 +281,7 @@ function HomeDashboard({
               ))}
             </div>
 
-            <div className="relative min-h-[260px] flex flex-col justify-end p-5 bg-gradient-to-br from-[#1f090d] via-[#10131b] to-[#06080c] overflow-hidden group">
+            <div className="on-dark relative min-h-[260px] flex flex-col justify-end p-5 bg-gradient-to-br from-[#1f090d] via-[#10131b] to-[#06080c] overflow-hidden group">
               {(() => {
                 const heroSvgFallback = (
                   <svg

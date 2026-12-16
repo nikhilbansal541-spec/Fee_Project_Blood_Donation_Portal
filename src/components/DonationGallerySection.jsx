@@ -257,7 +257,7 @@ function DonationGallerySection({
                 onClick={() => handleOpenLightbox(idx, item.src)}
                 className="text-left w-full flex-1 flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60000]"
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-[#090c12]">
+                <div className="on-dark relative w-full aspect-[4/3] overflow-hidden bg-[#090c12]">
                   {isFailed ? (
                     <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#181d29] to-[#090c12] p-4 text-center">
                       <HeartPulse className="w-7 h-7 text-[#ff5252]" aria-hidden="true" />
@@ -329,7 +329,7 @@ function DonationGallerySection({
               </button>
             </div>
 
-            <div className="relative bg-[#06080c] aspect-[4/3] w-full overflow-hidden">
+            <div className="on-dark relative bg-[#06080c] aspect-[4/3] w-full overflow-hidden">
               {failedIds[activeItem.id] ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center p-6">
                   <HeartPulse className="w-10 h-10 text-[#ff5252]" aria-hidden="true" />

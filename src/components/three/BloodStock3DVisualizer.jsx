@@ -740,7 +740,7 @@ export function BloodStock3DVisualizer({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full ${heightClass} rounded-xl bg-gradient-to-b from-[#090c12] via-[#07090e] to-[#05070a] border border-[#1e2533] overflow-hidden select-none`}
+      className={`on-dark relative w-full ${heightClass} rounded-xl bg-gradient-to-b from-[#090c12] via-[#07090e] to-[#05070a] border border-[#1e2533] overflow-hidden select-none`}
     >
       <div ref={mountRef} className="w-full h-full" />
 

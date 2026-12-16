@@ -166,7 +166,7 @@ function DonorVitalsSection() {
     cy="54"
     r={radius}
     fill="none"
-    stroke="#1e2533"
+    stroke="var(--border-color)"
     strokeWidth="7"
   />
                   <motion.circle

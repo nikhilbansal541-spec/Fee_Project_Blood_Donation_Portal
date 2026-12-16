@@ -164,25 +164,25 @@ export function FacilityMarker({
           }
         }}
       >
-        <div className="bg-[#12161f] text-white rounded-xl p-3 pr-7 space-y-2">
+        <div className="bg-[var(--bg-card)] text-[var(--text-main)] rounded-xl p-3 pr-7 space-y-2">
           <div className="space-y-1">
             <span
               className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${meta.badgeClass}`}
             >
               {meta.label}
             </span>
-            <p className="text-xs font-extrabold leading-snug text-white m-0">
+            <p className="text-xs font-extrabold leading-snug text-[var(--text-main)] m-0">
               {place.displayName}
             </p>
           </div>
 
-          <p className="text-[11px] text-[#9ca3af] line-clamp-2 m-0">
+          <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 m-0">
             {place.formattedAddress}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
             {place.distanceKm != null && (
-              <span className="font-mono-tabular font-bold text-[#ff5252]">
+              <span className="font-mono-tabular font-bold text-[#e60000]">
                 {formatDistanceKm(place.distanceKm)}
               </span>
             )}
@@ -193,7 +193,7 @@ export function FacilityMarker({
                     ? "text-emerald-400"
                     : place.openStatus.isOpen === false
                     ? "text-rose-400"
-                    : "text-[#8b95a5]"
+                    : "text-[var(--text-secondary)]"
                 }`}
               >
                 {place.openStatus.label}
@@ -204,9 +204,9 @@ export function FacilityMarker({
           {place.phone && (
             <a
               href={`tel:${place.phone.replace(/\s+/g, "")}`}
-              className="text-[11px] font-mono-tabular text-[#d1d5db] hover:text-white inline-flex items-center gap-1"
+              className="text-[11px] font-mono-tabular text-[var(--text-body)] hover:text-[var(--text-main)] inline-flex items-center gap-1"
             >
-              <Phone className="w-3 h-3 text-[#ff5252]" aria-hidden="true" />
+              <Phone className="w-3 h-3 text-[#e60000]" aria-hidden="true" />
               {place.phone}
             </a>
           )}
@@ -230,7 +230,7 @@ export function FacilityMarker({
                     place.city || activeCityLabel
                   )
                 }
-                className="py-1.5 px-2 rounded-md bg-[#181d29] hover:bg-[#252e40] border border-[#2a3345] text-white text-[11px] font-bold cursor-pointer"
+                className="py-1.5 px-2 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-strong)] text-[var(--text-main)] text-[11px] font-bold cursor-pointer"
               >
                 Request Blood
               </button>

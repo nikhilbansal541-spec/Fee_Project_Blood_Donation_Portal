@@ -167,7 +167,7 @@ function QuickActionDock({
               whileTap={{ scale: 0.985 }}
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               onClick={() => setDesktopOpen(true)}
-              className="fixed right-0 top-1/2 -translate-y-1/2 z-40 group flex flex-col items-center gap-2.5 px-2.5 py-4 rounded-l-2xl border border-r-0 border-[#283246] hover:border-[#e60000]/70 bg-gradient-to-b from-[#161c29]/95 to-[#0b0e15]/95 backdrop-blur-xl shadow-[-10px_14px_34px_rgba(0,0,0,0.72),inset_1px_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
+              className="fixed right-0 top-1/2 -translate-y-1/2 z-40 group flex flex-col items-center gap-2.5 px-2.5 py-4 rounded-l-2xl border border-r-0 border-[var(--border-strong)] hover:border-[#e60000]/70 bg-[var(--bg-drawer)] backdrop-blur-xl shadow-[-8px_12px_28px_rgba(0,0,0,0.16)] dark:shadow-[-10px_14px_34px_rgba(0,0,0,0.72),inset_1px_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
             >
               <ChevronLeft
                 className="w-4 h-4 text-[#ff5252] transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -178,7 +178,7 @@ function QuickActionDock({
                 aria-hidden="true"
               />
               <span
-                className="text-[11px] font-bold tracking-wider uppercase text-[#d1d5db] group-hover:text-white whitespace-nowrap"
+                className="text-[11px] font-bold tracking-wider uppercase text-[var(--text-body)] group-hover:text-[var(--text-main)] whitespace-nowrap"
                 style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
               >
                 Quick Dock
@@ -215,24 +215,24 @@ function QuickActionDock({
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: "105%", opacity: 0.4 }}
                 transition={{ type: "spring", stiffness: 330, damping: 30 }}
-                className="pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 w-[308px] max-h-[86vh] overflow-y-auto rounded-l-3xl border border-r-0 border-[#2b3549] bg-gradient-to-br from-[#141a27]/98 via-[#0d111a]/98 to-[#07090e]/98 backdrop-blur-2xl shadow-[-26px_22px_65px_rgba(0,0,0,0.86),inset_1px_1px_0_rgba(255,255,255,0.09)] p-4 flex flex-col gap-3.5"
+                className="pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 w-[308px] max-h-[86vh] overflow-y-auto rounded-l-3xl border border-r-0 border-[var(--border-strong)] bg-[var(--bg-drawer)] backdrop-blur-2xl shadow-[-18px_18px_48px_rgba(0,0,0,0.22)] dark:shadow-[-26px_22px_65px_rgba(0,0,0,0.86),inset_1px_1px_0_rgba(255,255,255,0.09)] p-4 flex flex-col gap-3.5"
               >
                 {/* Sliding Window Header */}
-                <div className="flex items-center justify-between pb-2.5 border-b border-[#1e2533]">
+                <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-color)]">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-[#e60000]/15 border border-[#e60000]/40 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+                    <div className="w-8 h-8 rounded-xl bg-[#e60000]/15 border border-[#e60000]/40 flex items-center justify-center">
                       <Droplet className="w-4 h-4 text-[#e60000] fill-[#e60000]" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-sm font-extrabold text-white leading-tight">Quick Dock</p>
-                      <p className="text-[11px] text-[#8b95a5]">Instant Navigation &amp; SOS</p>
+                      <p className="text-sm font-extrabold text-[var(--text-main)] leading-tight">Quick Dock</p>
+                      <p className="text-[11px] text-[var(--text-secondary)]">Instant Navigation &amp; SOS</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     aria-label="Slide Quick Dock closed"
                     onClick={() => setDesktopOpen(false)}
-                    className="w-8 h-8 rounded-xl border border-[#222a3a] bg-[#12161f] hover:border-[#e60000]/55 text-[#9ca3af] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] hover:border-[#e60000]/55 text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -248,12 +248,12 @@ function QuickActionDock({
                         type="button"
                         whileTap={{ scale: 0.985 }}
                         onClick={() => handleDesktopAction(item.onClick)}
-                        className={`relative px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_6px_14px_rgba(0,0,0,0.3)] ${
+                        className={`relative px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                           item.id === "portal" ? "col-span-2 justify-between" : ""
                         } ${
                           item.active
-                            ? "bg-[#e60000]/20 border-[#e60000]/55 text-white"
-                            : "bg-[#121722] border-[#1e2636] text-[#9ca3af] hover:text-white hover:border-[#2e3950] hover:bg-[#171e2c]"
+                            ? "bg-[#e60000]/15 border-[#e60000]/55 text-[var(--text-main)]"
+                            : "bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-hover)]"
                         }`}
                       >
                         <span className="inline-flex items-center gap-2 min-w-0">
@@ -283,14 +283,14 @@ function QuickActionDock({
                         type="button"
                         whileTap={{ scale: 0.985 }}
                         onClick={() => handleDesktopAction(tool.onClick)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-[#10151f] hover:bg-[#171e2c] border border-[#1e2636] hover:border-[#2e3950] text-xs font-semibold text-[#d1d5db] hover:text-white flex items-center justify-between transition-colors cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-secondary)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-color)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-main)] flex items-center justify-between transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
                           <Icon className="w-4 h-4 text-[#ff5252]" aria-hidden="true" />
                           <span>{tool.label}</span>
                         </span>
                         {tool.shortcut && (
-                          <kbd className="px-1.5 py-0.5 text-[10px] font-mono-tabular bg-[#090c12] border border-[#252e40] rounded text-[#8b95a5]">
+                          <kbd className="px-1.5 py-0.5 text-[10px] font-mono-tabular bg-[var(--bg-card)] border border-[var(--border-strong)] rounded text-[var(--text-secondary)]">
                             {tool.shortcut}
                           </kbd>
                         )}
@@ -348,12 +348,12 @@ function QuickActionDock({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
               transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              className="fixed left-3 right-3 bottom-[68px] z-40 rounded-3xl bg-[#0c1018]/98 border border-[#252e40] p-4 shadow-[0_-12px_40px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
+              className="fixed left-3 right-3 bottom-[68px] z-40 rounded-3xl bg-[var(--bg-drawer)] border border-[var(--border-strong)] p-4 shadow-[0_-12px_40px_rgba(0,0,0,0.22)] dark:shadow-[0_-12px_40px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Droplet className="w-4 h-4 text-[#e60000] fill-[#e60000]" aria-hidden="true" />
-                  <span className="text-xs font-bold text-white tracking-tight">Quick Dock</span>
+                  <span className="text-xs font-bold text-[var(--text-main)] tracking-tight">Quick Dock</span>
                 </div>
                 <button
                   type="button"
@@ -405,7 +405,7 @@ function QuickActionDock({
       {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile quick dock"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[#1e2533] bg-[#090c12]/95 backdrop-blur-xl shadow-[0_-10px_32px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border-color)] bg-[var(--bg-nav-scrolled)] backdrop-blur-xl shadow-[0_-8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-10px_32px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         <div className="grid grid-cols-5 items-center h-[58px] px-1">
           <button

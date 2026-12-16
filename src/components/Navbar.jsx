@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useScroll } from "motion/react";
-import { Droplet, LogOut, Menu, User as UserIcon, X } from "lucide-react";
+import { Droplet, LogOut, Menu, Moon, Sun, User as UserIcon, X } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 const NAV_ITEMS = [
   { id: "home", label: "Home" },
   { id: "about", label: "About" },
@@ -15,6 +16,8 @@ function Navbar({
   user,
   onLogout
 }) {
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === "light";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -27,14 +30,19 @@ function Navbar({
     onNavigate(view);
     setMobileMenuOpen(false);
   };
+  const nextThemeLabel = isLight ? "Switch to Dark Mode" : "Switch to Light Mode";
   return <header
-    className={`sticky top-0 z-50 w-full border-b backdrop-blur-md transition-colors duration-200 ${isScrolled ? "border-[#e60000]/30 bg-[#06080c]/85 shadow-[0_10px_36px_rgba(0,0,0,0.55)]" : "border-[#1e2533] bg-[#06080c]/75"}`}
+    className={`sticky top-0 z-50 w-full border-b backdrop-blur-md transition-colors duration-200 ${
+      isScrolled
+        ? "border-[#e60000]/30 bg-[var(--bg-nav-scrolled)] shadow-[0_10px_36px_rgba(0,0,0,0.14)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.55)]"
+        : "border-[var(--border-color)] bg-[var(--bg-nav)]"
+    }`}
   >
       <div
     aria-hidden="true"
     className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#e60000]/75 to-transparent"
   />
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-[70px] flex items-center justify-between gap-8">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-[70px] flex items-center justify-between gap-4 sm:gap-8">
         {
     /* Zone 1: Brand wordmark */
   }
@@ -42,7 +50,7 @@ function Navbar({
           type="button"
           whileTap={{ scale: 0.985 }}
           onClick={() => handleNav("home")}
-          className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] rounded-md px-1"
+          className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[var(--text-main)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] rounded-md px-1"
         >
           <Droplet
     className="w-5 h-5 text-[#e60000] fill-[#e60000] drop-shadow-[0_0_8px_rgba(230,0,0,0.75)] animate-heartbeat"
@@ -61,7 +69,7 @@ function Navbar({
       key={item.id}
       type="button"
       onClick={() => handleNav(item.id)}
-      className={`group relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] ${isActive ? "text-white" : "text-[#9ca3af] hover:text-white"}`}
+      className={`group relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000] ${isActive ? "text-[var(--text-main)]" : "text-[var(--text-secondary)] hover:text-[var(--text-main)]"}`}
     >
                 {item.label}
                 {isActive ? <motion.span
@@ -78,15 +86,50 @@ function Navbar({
         </nav>
 
         {
-    /* Zone 3: Single primary action */
+    /* Zone 3: Theme Toggle + Single primary action */
   }
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={nextThemeLabel}
+            aria-pressed={theme === "dark"}
+            title={nextThemeLabel}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] hover:border-[#e60000]/60 text-[var(--text-main)] transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e60000]"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isLight ? (
+                <motion.span
+                  key="sun-icon"
+                  initial={{ opacity: 0, scale: 0.8, y: 2 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.8, y: -2 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Sun className="w-[18px] h-[18px] text-[#e60000]" aria-hidden="true" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon-icon"
+                  initial={{ opacity: 0, scale: 0.8, y: 2 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.8, y: -2 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Moon className="w-[18px] h-[18px] text-[#F5F5F5]" aria-hidden="true" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
+
           {user ? <div className="hidden md:flex items-center gap-3">
               <button
     type="button"
     onClick={() => handleNav("portal")}
     title="Open Management Hub & Profile"
-    className="text-sm font-medium text-[#d1d5db] hover:text-white whitespace-nowrap max-w-[170px] truncate flex items-center gap-1.5 cursor-pointer"
+    className="text-sm font-medium text-[var(--text-body)] hover:text-[var(--text-main)] whitespace-nowrap max-w-[170px] truncate flex items-center gap-1.5 cursor-pointer"
   >
                 <UserIcon className="w-4 h-4 text-[#e60000] shrink-0" aria-hidden="true" />
                 <span className="truncate">{user.name} · {user.bloodGroup}</span>
@@ -95,7 +138,7 @@ function Navbar({
                 type="button"
                 whileTap={{ scale: 0.985 }}
                 onClick={onLogout}
-                className="px-4 py-2 rounded-lg border border-[#2a3345] bg-[#12161f] hover:border-[#e60000] hover:text-white text-[#d1d5db] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] hover:border-[#e60000] hover:text-[var(--text-main)] text-[var(--text-body)] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer flex items-center gap-1.5"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Sign Out
@@ -117,7 +160,7 @@ function Navbar({
     aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
     aria-expanded={mobileMenuOpen}
     onClick={() => setMobileMenuOpen((prev) => !prev)}
-    className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#1e2533] bg-[#12161f] text-white hover:border-[#e60000] cursor-pointer"
+    className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-main)] hover:border-[#e60000] cursor-pointer"
   >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -133,7 +176,7 @@ function Navbar({
     animate={{ opacity: 1, height: "auto" }}
     exit={{ opacity: 0, height: 0 }}
     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-    className="md:hidden overflow-hidden border-t border-[#1e2533] bg-[#0b0e14]"
+    className="md:hidden overflow-hidden border-t border-[var(--border-color)] bg-[var(--bg-secondary)]"
   >
             <div className="px-4 py-4 space-y-2">
               {NAV_ITEMS.map((item) => {

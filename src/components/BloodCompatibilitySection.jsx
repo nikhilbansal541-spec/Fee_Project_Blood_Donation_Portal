@@ -89,7 +89,7 @@ function BloodCompatibilitySection({
       key={bg}
       type="button"
       onClick={() => setSelected(bg)}
-      className={`relative px-3 py-1.5 rounded-lg font-mono-tabular text-xs font-bold transition-colors cursor-pointer ${isSelected ? "text-white" : "text-[#9ca3af] hover:text-white"}`}
+      className={`relative px-3 py-1.5 rounded-lg font-mono-tabular text-xs font-bold transition-colors cursor-pointer ${isSelected ? "on-dark text-white" : "text-[#9ca3af] hover:text-white"}`}
     >
                     {isSelected && <motion.span
       layoutId="compatBloodTab"

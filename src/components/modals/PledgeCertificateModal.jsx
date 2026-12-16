@@ -74,7 +74,7 @@ function PledgeCertificateModal({
           <div>
             <div
               onPointerMove={handlePointerMove}
-              className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-7 shadow-[0_24px_56px_rgba(230,0,0,0.22)] overflow-hidden"
+              className="on-dark holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-7 shadow-[0_24px_56px_rgba(230,0,0,0.22)] overflow-hidden"
             >
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div>

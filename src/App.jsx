@@ -723,7 +723,7 @@ function App() {
     <MotionConfig reducedMotion="user">
       <div
         ref={shellRef}
-        className="relative min-h-screen bg-[#06080c] bg-grid-backdrop text-white flex flex-col overflow-x-clip"
+        className="relative min-h-screen bg-[var(--bg-main)] bg-grid-backdrop text-[var(--text-main)] flex flex-col overflow-x-clip"
       >
         <ScrollProgressBar />
 
@@ -945,7 +945,7 @@ function App() {
     className="fixed bottom-20 right-4 left-4 md:left-auto md:bottom-6 md:right-6 z-50 md:max-w-md"
   >
               <div
-    className={`px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-xs sm:text-sm font-semibold bg-[#12161f] ${toast.type === "alert" ? "text-red-400 border-red-600/70" : toast.type === "info" ? "text-blue-400 border-blue-600/70" : "text-emerald-400 border-emerald-600/70"}`}
+    className={`px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-xs sm:text-sm font-semibold bg-[var(--bg-card)] ${toast.type === "alert" ? "text-red-400 border-red-600/70" : toast.type === "info" ? "text-blue-400 border-blue-600/70" : "text-emerald-400 border-emerald-600/70"}`}
   >
                 {toast.type === "alert" ? <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> : toast.type === "info" ? <Info className="w-4 h-4 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />}
                 <span>{toast.message}</span>
@@ -1084,11 +1084,11 @@ function App() {
         {
     /* Footer */
   }
-        <footer className="relative z-10 w-full border-t border-[#1e2533] bg-[#05070a] py-6 pb-24 md:pb-6 text-xs text-[#8b95a5] print:hidden">
+        <footer className="relative z-10 w-full border-t border-[var(--border-color)] bg-[var(--bg-footer)] py-6 pb-24 md:pb-6 text-xs text-[var(--text-secondary)] print:hidden">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <Droplet className="w-4 h-4 text-[#e60000] fill-[#e60000]" aria-hidden="true" />
-              <span className="text-white font-bold">BloodCare</span>
+              <span className="text-[var(--text-main)] font-bold">BloodCare</span>
               <span aria-hidden="true">·</span>
               <span>© 2026 Verified Donors &amp; Hospitals</span>
             </div>

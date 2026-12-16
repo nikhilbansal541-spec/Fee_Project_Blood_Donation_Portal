@@ -126,7 +126,7 @@ function PortalView({
       key={tab.id}
       type="button"
       onClick={() => setActiveTab(tab.id)}
-      className={`relative px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${isActive ? "text-white" : "text-[#9ca3af] hover:text-white"}`}
+      className={`relative px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${isActive ? "on-dark text-white" : "text-[#9ca3af] hover:text-white"}`}
     >
               {isActive && <motion.span
       layoutId="portalWorkspaceTab"

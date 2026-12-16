@@ -46,7 +46,7 @@ function LoadingScreen({ onComplete }) {
     animate={{ opacity: 1 }}
     exit={{ opacity: 0, scale: 1.03 }}
     transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-    className="fixed inset-0 z-50 bg-[#06080c] text-white flex flex-col items-center justify-center px-4"
+    className="fixed inset-0 z-50 bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col items-center justify-center px-4"
   >
       <div
     aria-hidden="true"
@@ -57,7 +57,7 @@ function LoadingScreen({ onComplete }) {
     initial={{ opacity: 0, y: 18, scale: 0.96 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
     transition={{ type: "spring", stiffness: 300, damping: 24 }}
-    className="relative z-10 w-full max-w-[440px] bg-[#12161f] border border-[#1e2533] rounded-3xl p-8 text-center shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+    className="relative z-10 w-full max-w-[440px] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-3xl p-8 text-center shadow-[0_24px_64px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
   >
         {/* 3D Blood Drop Showcase with SVG Liquid Beaker Fallback */}
         <div className="mb-4">
@@ -74,7 +74,7 @@ function LoadingScreen({ onComplete }) {
                   </svg>
                 </div>
 
-                <div className="relative w-[84px] h-[100px] border-2 border-[#e60000]/45 rounded-t-md rounded-b-[18px] bg-[#090c12]/90 overflow-hidden flex flex-col justify-end shadow-[inset_0_0_20px_rgba(0,0,0,0.8),0_0_24px_rgba(230,0,0,0.28)] z-10">
+                <div className="relative w-[84px] h-[100px] border-2 border-[#e60000]/45 rounded-t-md rounded-b-[18px] bg-[var(--bg-secondary)] overflow-hidden flex flex-col justify-end shadow-[0_0_24px_rgba(230,0,0,0.24)] z-10">
                   <div className="absolute top-1/2 left-1/2 w-7 h-7 rounded-full border-2 border-[#ff4d4d] opacity-0 animate-ripple pointer-events-none" />
                   <div
                     className="w-full bg-gradient-to-t from-[#750000] via-[#cc0000] to-[#ff1a1a] transition-all duration-100 relative overflow-hidden"

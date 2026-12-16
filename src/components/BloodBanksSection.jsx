@@ -73,7 +73,7 @@ function BloodBanksSection({
         setCityFilter(city);
         setSelectedBankId(null);
       }}
-      className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${isActive ? "text-white" : "text-[#9ca3af] hover:text-white"}`}
+      className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${isActive ? "on-dark text-white" : "text-[#9ca3af] hover:text-white"}`}
     >
                   {isActive && <motion.span
       layoutId="bloodBankCityTab"

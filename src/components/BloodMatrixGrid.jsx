@@ -160,7 +160,7 @@ function BloodMatrixGrid({ donors, onFindDonorsByGroup }) {
       cy="28"
       r={radius}
       fill="none"
-      stroke="#1e2533"
+      stroke="var(--border-color)"
       strokeWidth="4"
     />
                         <motion.circle

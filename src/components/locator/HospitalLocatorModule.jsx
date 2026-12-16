@@ -636,7 +636,7 @@ export function HospitalLocatorModule({
                 className="bg-transparent text-white font-mono-tabular font-bold outline-none cursor-pointer"
               >
                 {RADIUS_OPTIONS.map((km) => (
-                  <option key={km} value={km} className="bg-[#12161f] text-white">
+                  <option key={km} value={km}>
                     {km} km
                   </option>
                 ))}
@@ -855,7 +855,7 @@ export function HospitalLocatorModule({
                 <button
                   type="button"
                   onClick={handleSearchPannedArea}
-                  className="absolute top-3 left-1/2 -translate-x-1/2 z-[450] px-4 py-2 rounded-full bg-[#090c12]/95 hover:bg-[#e60000] border border-[#252e40] hover:border-[#ff5252] text-white text-xs font-bold shadow-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="absolute top-3 left-1/2 -translate-x-1/2 z-[450] px-4 py-2 rounded-full bg-[var(--bg-card)] hover:bg-[#e60000] border border-[var(--border-strong)] hover:border-[#ff5252] text-[var(--text-main)] hover:text-white text-xs font-bold shadow-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   Search This Map Area
@@ -1197,9 +1197,9 @@ export function HospitalLocatorModule({
                             selectedPlace.city || activeCityLabel
                           )
                         }
-                        className="w-full h-10 rounded-xl bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/55 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        className="w-full h-10 rounded-xl bg-[#180b0d] hover:bg-[#e60000] border border-[#e60000]/55 text-[#ff6b6b] hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer group"
                       >
-                        <Droplet className="w-4 h-4 text-[#ff5252]" aria-hidden="true" />
+                        <Droplet className="w-4 h-4 text-[#ff5252] group-hover:text-white" aria-hidden="true" />
                         Broadcast Blood Request for This Facility
                       </button>
                     )}

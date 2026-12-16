@@ -82,7 +82,7 @@ function DonationCertificateModal({
             </div> : <>
               <div
     id="printable-certificate"
-    className="relative rounded-2xl border border-[#e60000]/50 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-8 shadow-[0_24px_56px_rgba(230,0,0,0.2)] overflow-hidden"
+    className="on-dark relative rounded-2xl border border-[#e60000]/50 bg-gradient-to-br from-[#23090d] via-[#10141d] to-[#07090e] p-6 sm:p-8 shadow-[0_24px_56px_rgba(230,0,0,0.2)] overflow-hidden"
   >
                 <div className="flex items-start justify-between gap-4 mb-6">
                   <div>

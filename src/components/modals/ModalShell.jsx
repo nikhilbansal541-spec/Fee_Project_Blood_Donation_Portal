@@ -25,7 +25,7 @@ function ModalShell({
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.18 }}
-    className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    className="fixed inset-0 z-50 bg-black/55 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
   >
           <motion.div
     onClick={(e) => e.stopPropagation()}
@@ -33,7 +33,7 @@ function ModalShell({
     animate={{ opacity: 1, scale: 1, y: 0 }}
     exit={{ opacity: 0, scale: 0.95, y: 12 }}
     transition={{ type: "spring", stiffness: 360, damping: 28 }}
-    className={`w-full ${maxWidthClass} bg-[#12161f] border border-[#1e2533] rounded-2xl p-6 text-white max-h-[90vh] overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.85)]`}
+    className={`w-full ${maxWidthClass} bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-6 text-[var(--text-main)] max-h-[90vh] overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.28)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.85)]`}
   >
             {children}
           </motion.div>

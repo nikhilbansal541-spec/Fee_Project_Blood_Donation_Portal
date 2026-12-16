@@ -75,7 +75,7 @@ function DonorCardModal({
           <div>
             <div
               onPointerMove={handlePointerMove}
-              className="holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#12161f] to-[#080b10] p-6 shadow-[0_20px_50px_rgba(230,0,0,0.22)] overflow-hidden"
+              className="on-dark holo-card relative rounded-2xl border border-[#e60000]/45 bg-gradient-to-br from-[#23090d] via-[#12161f] to-[#080b10] p-6 shadow-[0_20px_50px_rgba(230,0,0,0.22)] overflow-hidden"
             >
               <div
     aria-hidden="true"

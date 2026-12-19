@@ -19,8 +19,11 @@ import {
 } from "lucide-react";
 import { BLOOD_GROUPS } from "../../data/initialData";
 import { getCompatibleDonorGroups } from "../../utils/matching";
+import { validateCity } from "../../utils/validation";
 import { DonorLeaderboardSection } from "../DonorLeaderboardSection";
 import { DonorVitalsSection } from "../DonorVitalsSection";
+import { FieldMessage } from "../FormFieldFeedback";
+import { SearchableCitySelect } from "../SearchableCitySelect";
 import { SpotlightCard } from "../SpotlightCard";
 import { ModalShell } from "../modals/ModalShell";
 const PAGE_SIZE = 6;
@@ -47,6 +50,7 @@ function DonorsView({
   const [page, setPage] = useState(1);
   const [editingDonor, setEditingDonor] = useState(null);
   const [editCity, setEditCity] = useState("");
+  const [editCityTouched, setEditCityTouched] = useState(false);
   const [editArea, setEditArea] = useState("");
   const [editAvailable, setEditAvailable] = useState(true);
   const [editDiscoverable, setEditDiscoverable] = useState(true);
@@ -75,11 +79,12 @@ function DonorsView({
   const filteredDonors = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const areaQ = areaFilter.trim().toLowerCase();
+    const normalizedCityFilter = String(cityFilter ?? "all").trim().toLowerCase();
     const list = discoverableDonors.filter((donor) => {
       const matchesText = !q || donor.name.toLowerCase().includes(q) || donor.city.toLowerCase().includes(q) || (donor.area?.toLowerCase().includes(q) ?? false);
       const matchesArea = !areaQ || (donor.area?.toLowerCase().includes(areaQ) ?? false) || donor.city.toLowerCase().includes(areaQ);
       const matchesBlood = bloodFilter === "all" || donor.bloodGroup === bloodFilter || (compatibleSet ? compatibleSet.has(donor.bloodGroup) : false);
-      const matchesCity = cityFilter === "all" || donor.city === cityFilter;
+      const matchesCity = normalizedCityFilter === "all" || donor.city.trim().toLowerCase() === normalizedCityFilter;
       const matchesAvail = !onlyAvailable || donor.available;
       const matchesVerified = !onlyVerified || donor.verified;
       return matchesText && matchesArea && matchesBlood && matchesCity && matchesAvail && matchesVerified;
@@ -118,16 +123,20 @@ function DonorsView({
   const openEditDonor = (donor) => {
     setEditingDonor(donor);
     setEditCity(donor.city);
+    setEditCityTouched(false);
     setEditArea(donor.area ?? "");
     setEditAvailable(donor.available);
     setEditDiscoverable(donor.discoverable !== false);
     setEditConsentContact(donor.consentShareContact !== false);
   };
+  const editCityError = editCityTouched ? validateCity(editCity) : null;
   const handleSaveEdit = (e) => {
     e.preventDefault();
     if (!editingDonor || !onUpdateDonor) return;
+    setEditCityTouched(true);
+    if (validateCity(editCity)) return;
     onUpdateDonor(editingDonor.id, {
-      city: editCity.trim() || editingDonor.city,
+      city: editCity.trim(),
       area: editArea.trim() || void 0,
       available: editAvailable,
       discoverable: editDiscoverable,
@@ -254,8 +263,24 @@ function DonorsView({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1e2533]">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold text-[#8b95a5] mr-1">City:</span>
+            <div className="w-52 sm:w-56">
+              <SearchableCitySelect
+                id="donorFilterCity"
+                value={cityFilter}
+                onChange={(nextCity) => {
+                  setCityFilter(nextCity);
+                  setPage(1);
+                }}
+                allowAllOption
+                allOptionLabel="All Cities"
+                allOptionValue="all"
+                compact
+                ariaLabel="Filter donors by city"
+                placeholder="All Cities"
+              />
+            </div>
             {cities.map((city) => {
-    const isActive = cityFilter === city;
+    const isActive = cityFilter.trim().toLowerCase() === city.trim().toLowerCase();
     return <button
       key={city}
       type="button"
@@ -515,7 +540,7 @@ function DonorsView({
     ariaLabel="Edit Donor Profile"
     maxWidthClass="max-w-md"
   >
-        {editingDonor && <form onSubmit={handleSaveEdit} className="space-y-4">
+        {editingDonor && <form noValidate onSubmit={handleSaveEdit} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#1e2533]">
               <h2 className="text-base font-extrabold text-white">
                 Edit Profile · {editingDonor.name}
@@ -529,25 +554,37 @@ function DonorsView({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">City</label>
-                <input
-    type="text"
-    required
-    value={editCity}
-    onChange={(e) => setEditCity(e.target.value)}
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-sm text-white outline-none"
-  />
+                <label htmlFor="editDonorCity" className="block text-xs font-semibold text-[#9ca3af] mb-1">
+                  City <span className="text-[#ff5252]">*</span>
+                </label>
+                <SearchableCitySelect
+                  id="editDonorCity"
+                  value={editCity}
+                  onChange={(val) => {
+                    setEditCity(val);
+                    setEditCityTouched(true);
+                  }}
+                  onBlur={() => setEditCityTouched(true)}
+                  error={editCityError}
+                  isValid={Boolean(editCity && !validateCity(editCity))}
+                  required
+                  compact
+                  ariaLabel="Donor city"
+                  placeholder="Select city..."
+                />
+                <FieldMessage error={editCityError} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">Area / Sector</label>
+                <label htmlFor="editDonorArea" className="block text-xs font-semibold text-[#9ca3af] mb-1">Area / Sector</label>
                 <input
+    id="editDonorArea"
     type="text"
     value={editArea}
     onChange={(e) => setEditArea(e.target.value)}
     placeholder="Sector 16"
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-sm text-white outline-none"
+    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-sm text-white outline-none"
   />
               </div>
             </div>

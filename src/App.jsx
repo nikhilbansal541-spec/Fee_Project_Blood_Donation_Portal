@@ -51,6 +51,7 @@ import { PledgeCertificateModal } from "./components/modals/PledgeCertificateMod
 import { VerificationModal } from "./components/modals/VerificationModal";
 import { DonationCertificateModal } from "./components/modals/DonationCertificateModal";
 import { useGsapScrollEffects } from "./hooks/useGsapScrollEffects";
+import { useCities } from "./context/CityContext";
 import { getWebGLCapabilities } from "./three/webglUtils";
 
 const AmbientRBCBackdrop = lazy(() =>
@@ -151,6 +152,7 @@ function App() {
   const [donationCertTarget, setDonationCertTarget] = useState(null);
   const [verificationTarget, setVerificationTarget] = useState(null);
   const [toast, setToast] = useState(null);
+  const { registerExternalCities } = useCities();
   const showToast = (message, type = "success") => {
     setToast({ message, type });
   };
@@ -159,6 +161,15 @@ function App() {
     const timer = window.setTimeout(() => setToast(null), 4e3);
     return () => window.clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    const collected = [
+      ...donors.map((d) => d.city),
+      ...requests.map((r) => r.city),
+      ...camps.map((c) => c.city),
+      user?.city
+    ].filter(Boolean);
+    registerExternalCities(collected);
+  }, [donors, requests, camps, user, registerExternalCities]);
   useEffect(() => writeStoredJson("bloodcare_donors", donors), [donors]);
   useEffect(() => writeStoredJson("bloodcare_requests", requests), [requests]);
   useEffect(() => writeStoredJson("bloodcare_camps", camps), [camps]);

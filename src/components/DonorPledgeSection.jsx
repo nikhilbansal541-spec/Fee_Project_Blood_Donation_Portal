@@ -2,7 +2,11 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Award, HeartHandshake, MapPin } from "lucide-react";
 import { BLOOD_GROUPS } from "../data/initialData";
+import { validateCity, validateName } from "../utils/validation";
+import { FieldMessage } from "./FormFieldFeedback";
+import { SearchableCitySelect } from "./SearchableCitySelect";
 import { SpotlightCard } from "./SpotlightCard";
+
 function DonorPledgeSection({
   pledges,
   onAddPledge,
@@ -12,9 +16,23 @@ function DonorPledgeSection({
   const [bloodGroup, setBloodGroup] = useState("O+");
   const [city, setCity] = useState("Chandigarh");
   const [note, setNote] = useState("");
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const markTouched = (field) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const nameError = validateName(name);
+  const cityError = validateCity(city);
+  const showNameError = submitted || touched.name ? nameError : null;
+  const showCityError = submitted || touched.city ? cityError : null;
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !city.trim()) return;
+    setSubmitted(true);
+    setTouched({ name: true, city: true });
+    if (nameError || cityError) return;
     const created = onAddPledge({
       name: name.trim(),
       bloodGroup,
@@ -23,6 +41,8 @@ function DonorPledgeSection({
     });
     setName("");
     setNote("");
+    setTouched({});
+    setSubmitted(false);
     onOpenCertificate(created);
   };
   return <section aria-label="Voluntary donor pledge wall">
@@ -46,26 +66,33 @@ function DonorPledgeSection({
     /* Pledge Form */
   }
           <form
+    noValidate
     onSubmit={handleSubmit}
     className="lg:col-span-5 bg-[#090c12] border border-[#1e2533] rounded-xl p-5 space-y-4 flex flex-col justify-between"
   >
             <div className="space-y-3.5">
               <div>
                 <label htmlFor="pledgeName" className="block text-xs font-semibold text-[#9ca3af] mb-1.5">
-                  Your Full Name
+                  Your Full Name <span className="text-[#ff5252]">*</span>
                 </label>
                 <input
     id="pledgeName"
     type="text"
     required
     value={name}
-    onChange={(e) => setName(e.target.value)}
+    onChange={(e) => {
+      setName(e.target.value);
+      markTouched("name");
+    }}
+    onBlur={() => markTouched("name")}
     placeholder="e.g. Aarav Malhotra"
-    className="w-full h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-sm text-white outline-none"
+    aria-invalid={Boolean(showNameError)}
+    className={`w-full h-10 px-3.5 rounded-lg bg-[#06080c] border ${showNameError ? "border-red-500 focus:border-red-500" : name && !nameError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-sm text-white outline-none transition-colors`}
   />
+                <FieldMessage error={showNameError} />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="pledgeGroup" className="block text-xs font-semibold text-[#9ca3af] mb-1.5">
                     Blood Group
@@ -84,17 +111,24 @@ function DonorPledgeSection({
 
                 <div>
                   <label htmlFor="pledgeCity" className="block text-xs font-semibold text-[#9ca3af] mb-1.5">
-                    City
+                    City <span className="text-[#ff5252]">*</span>
                   </label>
-                  <input
-    id="pledgeCity"
-    type="text"
-    required
-    value={city}
-    onChange={(e) => setCity(e.target.value)}
-    placeholder="Chandigarh"
-    className="w-full h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-sm text-white outline-none"
-  />
+                  <SearchableCitySelect
+                    id="pledgeCity"
+                    value={city}
+                    onChange={(val) => {
+                      setCity(val);
+                      markTouched("city");
+                    }}
+                    onBlur={() => markTouched("city")}
+                    error={showCityError}
+                    isValid={Boolean(city && !cityError)}
+                    required
+                    compact
+                    ariaLabel="Pledge city"
+                    placeholder="Select city..."
+                  />
+                  <FieldMessage error={showCityError} />
                 </div>
               </div>
 

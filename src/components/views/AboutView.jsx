@@ -12,9 +12,12 @@ import {
 } from "lucide-react";
 import { AWARENESS_ARTICLES } from "../../data/managementData";
 import { sanitizeText } from "../../utils/security";
+import { formatIndianMobile, validateCity, validateEmail, validateIndianMobile, validateName } from "../../utils/validation";
 import { AnimatedCounter } from "../AnimatedCounter";
 import { DonorPledgeSection } from "../DonorPledgeSection";
+import { FieldMessage } from "../FormFieldFeedback";
 import { ImpactCalculator } from "../ImpactCalculator";
+import { SearchableCitySelect } from "../SearchableCitySelect";
 function AboutView({
   onRegisterDonor,
   onNavigate,
@@ -30,6 +33,9 @@ function AboutView({
   const [volCity, setVolCity] = useState("Chandigarh");
   const [volRole, setVolRole] = useState("Camp Coordinator");
   const [volAvail, setVolAvail] = useState("Weekends");
+  const [volTouched, setVolTouched] = useState({});
+  const [volSubmitted, setVolSubmitted] = useState(false);
+  const [volSuccess, setVolSuccess] = useState(null);
   const pillars = [
     {
       icon: ShieldCheck,
@@ -59,13 +65,28 @@ function AboutView({
     { label: "Active Camps", target: 320 }
   ];
   const activeArticle = AWARENESS_ARTICLES.find((a) => a.id === selectedArticleId) ?? AWARENESS_ARTICLES[0];
+  const markVolTouched = (field) => {
+    setVolTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+  const volNameError = validateName(volName);
+  const volEmailError = validateEmail(volEmail);
+  const volPhoneError = validateIndianMobile(volPhone, { required: false });
+  const volCityError = validateCity(volCity);
+  const showVolNameError = volSubmitted || volTouched.name ? volNameError : null;
+  const showVolEmailError = volSubmitted || volTouched.email ? volEmailError : null;
+  const showVolPhoneError = volSubmitted || volTouched.phone ? volPhoneError : null;
+  const showVolCityError = volSubmitted || volTouched.city ? volCityError : null;
   const handleVolunteerSubmit = (e) => {
     e.preventDefault();
-    if (!volName.trim() || !volEmail.trim() || !onRegisterVolunteer) return;
+    if (!onRegisterVolunteer) return;
+    setVolSubmitted(true);
+    setVolTouched({ name: true, email: true, phone: true, city: true });
+    if (volNameError || volEmailError || volPhoneError || volCityError) return;
+    const cleanName = sanitizeText(volName, 70);
     onRegisterVolunteer({
-      name: sanitizeText(volName, 70),
+      name: cleanName,
       email: volEmail.trim().toLowerCase(),
-      phone: sanitizeText(volPhone || "+91 98765 43210", 24),
+      phone: volPhone.trim() ? formatIndianMobile(volPhone) : "+91 98765 43210",
       city: sanitizeText(volCity, 50),
       roleInterest: volRole,
       availability: sanitizeText(volAvail, 40)
@@ -73,6 +94,9 @@ function AboutView({
     setVolName("");
     setVolEmail("");
     setVolPhone("");
+    setVolTouched({});
+    setVolSubmitted(false);
+    setVolSuccess(`Application submitted for ${cleanName} (${volRole}). Thank you for joining!`);
   };
   return <div className="space-y-12 pb-6">
       {
@@ -290,43 +314,84 @@ function AboutView({
               </p>
             </div>
 
-            <form onSubmit={handleVolunteerSubmit} className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
+            <form noValidate onSubmit={handleVolunteerSubmit} className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <input
     type="text"
     required
     value={volName}
-    onChange={(e) => setVolName(e.target.value)}
-    placeholder="Full Name"
-    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
+    onChange={(e) => {
+      setVolName(e.target.value);
+      markVolTouched("name");
+      if (volSuccess) setVolSuccess(null);
+    }}
+    onBlur={() => markVolTouched("name")}
+    placeholder="Full Name *"
+    aria-label="Volunteer Full Name"
+    aria-invalid={Boolean(showVolNameError)}
+    className={`w-full h-10 px-3.5 rounded-lg bg-[#06080c] border ${showVolNameError ? "border-red-500 focus:border-red-500" : volName && !volNameError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-xs text-white outline-none transition-colors`}
   />
-              <input
+                <FieldMessage error={showVolNameError} />
+              </div>
+              <div>
+                <input
     type="email"
     required
     value={volEmail}
-    onChange={(e) => setVolEmail(e.target.value)}
-    placeholder="Email Address"
-    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
+    onChange={(e) => {
+      setVolEmail(e.target.value);
+      markVolTouched("email");
+      if (volSuccess) setVolSuccess(null);
+    }}
+    onBlur={() => markVolTouched("email")}
+    placeholder="Email Address *"
+    aria-label="Volunteer Email Address"
+    aria-invalid={Boolean(showVolEmailError)}
+    className={`w-full h-10 px-3.5 rounded-lg bg-[#06080c] border ${showVolEmailError ? "border-red-500 focus:border-red-500" : volEmail && !volEmailError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-xs text-white outline-none transition-colors`}
   />
-              <input
+                <FieldMessage error={showVolEmailError} />
+              </div>
+              <div>
+                <input
     type="tel"
     value={volPhone}
-    onChange={(e) => setVolPhone(e.target.value)}
-    placeholder="Phone (+91 ...)"
-    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
+    onChange={(e) => {
+      setVolPhone(e.target.value);
+      markVolTouched("phone");
+      if (volSuccess) setVolSuccess(null);
+    }}
+    onBlur={() => markVolTouched("phone")}
+    placeholder="Phone (+91 98765 43210)"
+    aria-label="Volunteer Phone Number"
+    aria-invalid={Boolean(showVolPhoneError)}
+    className={`w-full h-10 px-3.5 rounded-lg bg-[#06080c] border ${showVolPhoneError ? "border-red-500 focus:border-red-500" : volPhone.trim() && !volPhoneError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-xs text-white outline-none transition-colors`}
   />
-              <input
-    type="text"
-    required
-    value={volCity}
-    onChange={(e) => setVolCity(e.target.value)}
-    placeholder="City"
-    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
-  />
+                <FieldMessage error={showVolPhoneError} />
+              </div>
+              <div>
+                <SearchableCitySelect
+                  id="volunteerCity"
+                  value={volCity}
+                  onChange={(val) => {
+                    setVolCity(val);
+                    markVolTouched("city");
+                    if (volSuccess) setVolSuccess(null);
+                  }}
+                  onBlur={() => markVolTouched("city")}
+                  error={showVolCityError}
+                  isValid={Boolean(volCity && !volCityError)}
+                  required
+                  compact
+                  ariaLabel="Volunteer city"
+                  placeholder="Select city..."
+                />
+                <FieldMessage error={showVolCityError} />
+              </div>
               <select
     value={volRole}
     onChange={(e) => setVolRole(e.target.value)}
     aria-label="Volunteer Role Interest"
-    className="h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    className="h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
   >
                 <option value="Camp Coordinator">Camp Coordinator</option>
                 <option value="Donor Outreach">Donor Outreach</option>
@@ -338,8 +403,17 @@ function AboutView({
     value={volAvail}
     onChange={(e) => setVolAvail(e.target.value)}
     placeholder="Availability (e.g. Weekends)"
-    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    className="h-10 px-3.5 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
   />
+              {volSuccess && (
+                <div
+                  role="status"
+                  className="sm:col-span-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 text-xs text-emerald-400 font-medium flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{volSuccess}</span>
+                </div>
+              )}
               <button
     type="submit"
     className="btn-sheen sm:col-span-2 h-10 rounded-lg bg-[#e60000] hover:bg-[#c40000] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"

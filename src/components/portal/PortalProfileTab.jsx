@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Bell, CheckCheck, ShieldCheck, Upload, User as UserIcon } from "lucide-react";
 import { BLOOD_GROUPS } from "../../data/initialData";
 import { sanitizeText } from "../../utils/security";
+import { formatIndianMobile, validateCity, validateIndianMobile, validateName } from "../../utils/validation";
+import { FieldMessage } from "../FormFieldFeedback";
+import { SearchableCitySelect } from "../SearchableCitySelect";
 const DEFAULT_PREFS = {
   emergencyRequests: true,
   appointmentReminders: true,
@@ -25,6 +28,8 @@ function PortalProfileTab({
   const [consentShareContact, setConsentShareContact] = useState(user?.consentShareContact !== false);
   const [prefs, setPrefs] = useState(user?.notificationPrefs ?? DEFAULT_PREFS);
   const [uploadError, setUploadError] = useState(null);
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
   useEffect(() => {
     setName(user?.name ?? "");
     setCity(user?.city ?? "");
@@ -34,8 +39,19 @@ function PortalProfileTab({
     setConsentDiscoverable(user?.consentDiscoverable !== false);
     setConsentShareContact(user?.consentShareContact !== false);
     setPrefs(user?.notificationPrefs ?? DEFAULT_PREFS);
+    setTouched({});
+    setSubmitted(false);
   }, [user]);
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const markTouched = (field) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+  const nameError = validateName(name);
+  const cityError = validateCity(city);
+  const phoneError = validateIndianMobile(phone, { required: false });
+  const showNameError = submitted || touched.name ? nameError : null;
+  const showCityError = submitted || touched.city ? cityError : null;
+  const showPhoneError = submitted || touched.phone ? phoneError : null;
   const handlePhotoUpload = (e) => {
     setUploadError(null);
     const file = e.target.files?.[0];
@@ -59,11 +75,14 @@ function PortalProfileTab({
   const handleSaveProfile = (e) => {
     e.preventDefault();
     if (!user) return;
+    setSubmitted(true);
+    setTouched({ name: true, city: true, phone: true });
+    if (nameError || cityError || phoneError) return;
     onUpdateProfile({
-      name: sanitizeText(name, 80) || user.name,
-      city: sanitizeText(city, 60) || user.city,
+      name: sanitizeText(name, 80),
+      city: sanitizeText(city, 60),
       area: area.trim() ? sanitizeText(area, 60) : void 0,
-      phone: phone.trim() ? sanitizeText(phone, 24) : void 0,
+      phone: phone.trim() ? formatIndianMobile(phone) : void 0,
       bloodGroup,
       consentDiscoverable,
       consentShareContact,
@@ -159,7 +178,7 @@ function PortalProfileTab({
   >
               Login / Create Account
             </button>
-          </div> : <form onSubmit={handleSaveProfile} className="space-y-4">
+          </div> : <form noValidate onSubmit={handleSaveProfile} className="space-y-4">
             <div className="flex items-center gap-4">
               {user.profilePhotoDataUrl ? <img
     src={user.profilePhotoDataUrl}
@@ -189,20 +208,30 @@ function PortalProfileTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">Full Name</label>
+                <label htmlFor="profileName" className="block text-xs font-semibold text-[#9ca3af] mb-1">
+                  Full Name <span className="text-[#ff5252]">*</span>
+                </label>
                 <input
+    id="profileName"
     type="text"
     value={name}
-    onChange={(e) => setName(e.target.value)}
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    onChange={(e) => {
+      setName(e.target.value);
+      markTouched("name");
+    }}
+    onBlur={() => markTouched("name")}
+    aria-invalid={Boolean(showNameError)}
+    className={`w-full h-10 px-3 rounded-lg bg-[#06080c] border ${showNameError ? "border-red-500 focus:border-red-500" : name && !nameError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-xs text-white outline-none transition-colors`}
   />
+                <FieldMessage error={showNameError} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">Blood Group</label>
+                <label htmlFor="profileGroup" className="block text-xs font-semibold text-[#9ca3af] mb-1">Blood Group</label>
                 <select
+    id="profileGroup"
     value={bloodGroup}
     onChange={(e) => setBloodGroup(e.target.value)}
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
   >
                   {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>
                       {bg}
@@ -210,33 +239,55 @@ function PortalProfileTab({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">City</label>
-                <input
-    type="text"
-    value={city}
-    onChange={(e) => setCity(e.target.value)}
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
-  />
+                <label htmlFor="profileCity" className="block text-xs font-semibold text-[#9ca3af] mb-1">
+                  City <span className="text-[#ff5252]">*</span>
+                </label>
+                <SearchableCitySelect
+                  id="profileCity"
+                  value={city}
+                  onChange={(val) => {
+                    setCity(val);
+                    markTouched("city");
+                  }}
+                  onBlur={() => markTouched("city")}
+                  error={showCityError}
+                  isValid={Boolean(city && !cityError)}
+                  required
+                  compact
+                  ariaLabel="Profile city"
+                  placeholder="Select city..."
+                />
+                <FieldMessage error={showCityError} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">Area / Sector</label>
+                <label htmlFor="profileArea" className="block text-xs font-semibold text-[#9ca3af] mb-1">Area / Sector</label>
                 <input
+    id="profileArea"
     type="text"
     value={area}
     onChange={(e) => setArea(e.target.value)}
     placeholder="Sector 16"
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] focus:border-[#e60000] text-xs text-white outline-none"
   />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#9ca3af] mb-1">Phone Number</label>
+                <label htmlFor="profilePhone" className="block text-xs font-semibold text-[#9ca3af] mb-1">
+                  Phone Number (Indian 10-digit)
+                </label>
                 <input
+    id="profilePhone"
     type="tel"
     value={phone}
-    onChange={(e) => setPhone(e.target.value)}
+    onChange={(e) => {
+      setPhone(e.target.value);
+      markTouched("phone");
+    }}
+    onBlur={() => markTouched("phone")}
     placeholder="+91 98765 43210"
-    className="w-full h-10 px-3 rounded-lg bg-[#06080c] border border-[#1e2533] text-xs text-white outline-none"
+    aria-invalid={Boolean(showPhoneError)}
+    className={`w-full h-10 px-3 rounded-lg bg-[#06080c] border ${showPhoneError ? "border-red-500 focus:border-red-500" : phone.trim() && !phoneError ? "border-emerald-500/70 focus:border-emerald-500" : "border-[#1e2533] focus:border-[#e60000]"} text-xs text-white outline-none transition-colors`}
   />
+                <FieldMessage error={showPhoneError} />
               </div>
             </div>
 
